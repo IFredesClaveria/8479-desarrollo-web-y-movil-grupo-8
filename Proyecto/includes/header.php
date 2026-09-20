@@ -1,7 +1,5 @@
 <?php
-
 // header.php - Encabezado principal y recursos estáticos
-
 ?>
 
 <!DOCTYPE html>
@@ -17,12 +15,12 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     
-    <!-- Fuentes de Google para estilo mexicano / Rancho -->
+    <!-- Fuentes de Google Rancho -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Rancho&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     
-    <!-- Estilos Personalizados  -->
+    <!-- Estilos Personalizados -->
     <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>

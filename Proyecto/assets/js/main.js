@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
- // Función para actualizar el contador de ítems en la barra de navegación
+ // Función para actualizar el contador de ítems en el navbar
  
 function updateCartBadge() {
     const cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];

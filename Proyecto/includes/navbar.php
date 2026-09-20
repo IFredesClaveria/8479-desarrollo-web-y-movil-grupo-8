@@ -1,12 +1,10 @@
 <?php
-
-// navbar.php - Barra de navegación y Modal de Login
-
+ // navbar.php - Barra de navegación superior y Modal de Login
 ?>
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-mariachi sticky-top shadow-sm">
     <div class="container">
-        <!-- Logo "El Mariachi" -->
+        <!-- Logo -->
         <a class="navbar-brand logo-mariachi d-flex align-items-center" href="index.php">
             <span class="fs-2 me-2">🌮</span>
             <span class="brand-text">El Mariachi</span>
@@ -17,7 +15,7 @@
             <span class="navbar-toggler-icon"></span>
         </button>
 
-        <!-- Enlaces de Navegación  -->
+        <!-- Enlaces de Navegación -->
         <div class="collapse navbar-collapse" id="navbarMariachi">
             <ul class="navbar-nav ms-auto mb-2 mb-lg-0 fw-semibold align-items-lg-center">
                 <li class="nav-item">
@@ -31,14 +29,6 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link px-3 position-relative" href="carrito.php">
-                        <i class="bi bi-cart3 me-1"></i> Carrito
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" id="cart-badge">
-                            0
-                        </span>
-                    </a>
-                </li>
-                <li class="nav-item">
                     <a class="nav-link px-3" href="nosotros.php">
                         <i class="bi bi-people me-1"></i> Nosotros
                     </a>
@@ -48,11 +38,19 @@
                         <i class="bi bi-envelope me-1"></i> Contacto
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link px-3 position-relative" href="carrito.php">
+                        <i class="bi bi-cart3 me-1"></i> Carrito
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" id="cart-badge">
+                            0
+                        </span>
+                    </a>
+                </li>
                 
                 <!-- Botón de Acceso -->
                 <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                     <button class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#loginModal">
-                        <i class="bi bi-person-circle me-1"></i> Iniciar Sesión
+                        <i class="bi bi-person-circle me-1"></i> Acceder
                     </button>
                 </li>
             </ul>
@@ -60,7 +58,7 @@
     </div>
 </nav>
 
-<!-- Modal de Iniciar Sesión  -->
+<!-- Modal de Iniciar Sesión -->
 <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
@@ -105,7 +103,7 @@
             </div>
             <div class="modal-footer justify-content-center bg-light">
                 <p class="mb-0 text-muted small">
-                    ¿Aún no tienes cuenta? <a href="login.php?action=register" class="text-mariachi fw-bold">Regístrate aquí (CU3)</a>
+                    ¿Aún no tienes cuenta? <a href="login.php?action=register" class="text-mariachi fw-bold">Regístrate aquí</a>
                 </p>
             </div>
         </div>

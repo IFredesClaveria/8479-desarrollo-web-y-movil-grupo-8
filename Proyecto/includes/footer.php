@@ -1,13 +1,11 @@
 <?php
-
 // footer.php - Pie de página y scripts JavaScript
-
 ?>
 
 <footer class="footer-mariachi text-white pt-5 pb-3 mt-5">
     <div class="container">
         <div class="row g-4">
-            <!-- Columna 1: Branding y Descripción -->
+            <!-- Columna 1: Descripción negocio -->
             <div class="col-lg-4 col-md-6">
                 <h4 class="font-mariachi text-gold display-6 mb-3">El Mariachi 🌮</h4>
                 <p class="text-white-50">
@@ -46,9 +44,6 @@
         <div class="row align-items-center">
             <div class="col-md-6 text-center text-md-start text-white-50 small">
                 © <?php echo date('Y'); ?> <strong>El Mariachi</strong>. Todos los derechos reservados. Desarrollo Web & Móvil.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-white-50 small mt-2 mt-md-0">
-                <span>Diseñado para evaluación de Desarrollo Frontend</span>
             </div>
         </div>
     </div>

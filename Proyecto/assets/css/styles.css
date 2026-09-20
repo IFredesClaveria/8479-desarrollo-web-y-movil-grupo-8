@@ -1,0 +1,205 @@
+/* --------------------------------------------------------------------------
+   1. TIPOGRAFÍA LOGO
+   -------------------------------------------------------------------------- */
+@font-face {
+    font-family: 'RanchoCamino';
+    src: url('../fonts/RanchoCamino.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* --------------------------------------------------------------------------
+   2. VARIABLES GLOBALES
+   -------------------------------------------------------------------------- */
+:root {
+    /* Paleta Institucional */
+    --color-primary: #1B5E20;      /* Verde Mexicano */
+    --color-secondary: #C62828;    /* Rojo Intenso */
+    --color-accent: #F59E0B;       /* Amarillo / Dorado Caléndula */
+    --color-bg-light: #FDFCF7;     /* Blanco Crema / Hueso */
+    --color-white: #FFFFFF;        /* Blanco Puro */
+    --color-dark: #1F2937;         /* Gris Oscuro para Texto */
+    --color-muted: #6B7280;        /* Gris Neutro */
+
+    /* Fuentes */
+    --font-brand: 'RanchoCamino', cursive, serif;
+    --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+    /* Sombra y BORDES */
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+    --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+}
+
+/* --------------------------------------------------------------------------
+   3. ESTILOS BASE DE LA PÁGINA
+   -------------------------------------------------------------------------- */
+body {
+    background-color: var(--color-bg-light);
+    color: var(--color-dark);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    margin: 0;
+    padding: 0;
+}
+
+/* --------------------------------------------------------------------------
+   4. LOGO
+   -------------------------------------------------------------------------- */
+.logo-mariachi {
+    font-family: var(--font-brand);
+    color: var(--color-secondary);
+    font-size: 2.2rem;
+    letter-spacing: 1px;
+    text-shadow: 1px 1px 0px rgba(0,0,0,0.1);
+    text-decoration: none;
+    display: inline-block;
+}
+
+.logo-mariachi:hover {
+    color: var(--color-primary);
+}
+
+/* --------------------------------------------------------------------------
+   5. COMPONENTES NAVBAR
+   -------------------------------------------------------------------------- */
+.navbar-mariachi {
+    background-color: var(--color-white);
+    border-bottom: 3px solid var(--color-primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.navbar-mariachi .nav-link {
+    color: var(--color-dark);
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    transition: color 0.2s ease-in-out;
+}
+
+.navbar-mariachi .nav-link:hover,
+.navbar-mariachi .nav-link.active {
+    color: var(--color-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   6. HERO
+   -------------------------------------------------------------------------- */
+.hero-section {
+    background: linear-gradient(135deg, rgba(27, 94, 32, 0.05) 0%, rgba(245, 158, 11, 0.1) 100%);
+    padding: 4rem 1rem;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+.hero-title {
+    font-family: var(--font-brand);
+    color: var(--color-secondary);
+    font-size: 3.5rem;
+    margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+    color: var(--color-dark);
+    font-size: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   7. BOTONES
+   -------------------------------------------------------------------------- */
+.btn-mariachi-primary {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    border: none;
+    font-weight: 600;
+    padding: 0.6rem 1.5rem;
+    border-radius: var(--radius-md);
+    transition: all 0.2s ease;
+}
+
+.btn-mariachi-primary:hover {
+    background-color: #124116;
+    color: var(--color-white);
+    box-shadow: var(--shadow-md);
+}
+
+.btn-mariachi-secondary {
+    background-color: var(--color-secondary);
+    color: var(--color-white);
+    border: none;
+    font-weight: 600;
+    padding: 0.6rem 1.5rem;
+    border-radius: var(--radius-md);
+    transition: all 0.2s ease;
+}
+
+.btn-mariachi-secondary:hover {
+    background-color: #9A1F1F;
+    color: var(--color-white);
+    box-shadow: var(--shadow-md);
+}
+
+.btn-mariachi-accent {
+    background-color: var(--color-accent);
+    color: var(--color-dark);
+    border: none;
+    font-weight: 700;
+    padding: 0.6rem 1.5rem;
+    border-radius: var(--radius-md);
+    transition: all 0.2s ease;
+}
+
+.btn-mariachi-accent:hover {
+    background-color: #D97706;
+    color: var(--color-white);
+    box-shadow: var(--shadow-md);
+}
+
+/* --------------------------------------------------------------------------
+   8. CARDS PRODUCTOS
+   -------------------------------------------------------------------------- */
+.card-producto {
+    background-color: var(--color-white);
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-producto:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+}
+
+.card-producto .card-title {
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.card-producto .precio-tag {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--color-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   9. FOOTER
+   -------------------------------------------------------------------------- */
+.footer-mariachi {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    padding: 2.5rem 0 1rem 0;
+    margin-top: 4rem;
+}
+
+.footer-mariachi a {
+    color: var(--color-accent);
+    text-decoration: none;
+}
+
+.footer-mariachi a:hover {
+    text-decoration: underline;
+}

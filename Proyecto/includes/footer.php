@@ -1,11 +1,13 @@
 <?php
-// footer.php - Pie de página y scripts JavaScript
+/**
+ * footer.php - Pie de página y scripts JavaScript
+ * Taquería "El Mariachi"
+ */
 ?>
-
 <footer class="footer-mariachi text-white pt-5 pb-3 mt-5">
     <div class="container">
         <div class="row g-4">
-            <!-- Columna 1: Descripción negocio -->
+            <!-- Columna 1: Branding y Descripción -->
             <div class="col-lg-4 col-md-6">
                 <h4 class="font-mariachi text-gold display-6 mb-3">El Mariachi 🌮</h4>
                 <p class="text-white-50">
@@ -25,8 +27,8 @@
                     <li class="mb-2"><a href="index.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Inicio</a></li>
                     <li class="mb-2"><a href="delivery.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Delivery / Catálogo</a></li>
                     <li class="mb-2"><a href="carrito.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Mi Carrito de Compras</a></li>
-                    <li class="mb-2"><a href="nosotros.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Nuestra Historia</a></li>
-                    <li class="mb-2"><a href="contacto.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Contacto & Ubicación</a></li>
+                    <li class="mb-2"><a href="login.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Mi Cuenta / Acceso</a></li>
+                    <li class="mb-2"><a href="admin/index.php" class="text-gold fw-semibold text-decoration-none"><i class="bi bi-shield-lock-fill text-gold me-1"></i> Panel de Administración</a></li>
                 </ul>
             </div>
 
@@ -45,11 +47,14 @@
             <div class="col-md-6 text-center text-md-start text-white-50 small">
                 © <?php echo date('Y'); ?> <strong>El Mariachi</strong>. Todos los derechos reservados. Desarrollo Web & Móvil.
             </div>
+            <div class="col-md-6 text-center text-md-end text-white-50 small mt-2 mt-md-0">
+                <span>Diseñado para evaluación de Desarrollo Frontend</span>
+            </div>
         </div>
     </div>
 </footer>
 
-<!-- Bootstrap 5 JS Bundle CDN -->
+<!-- Bootstrap 5 JS Bundle CDN (incluye Popper) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <!-- Script Principal de Lógica Frontend -->

@@ -1,16 +1,18 @@
 <?php
- // navbar.php - Barra de navegación superior y Modal de Login
+/**
+ * navbar.php - Barra de navegación superior y Modal de Login
+ * Taquería "El Mariachi"
+ */
 ?>
-
 <nav class="navbar navbar-expand-lg navbar-dark bg-mariachi sticky-top shadow-sm">
     <div class="container">
-        <!-- Logo -->
+        <!-- Logo con la fuente temática "El Mariachi" (RanchoCamino) -->
         <a class="navbar-brand logo-mariachi d-flex align-items-center" href="index.php">
             <span class="fs-2 me-2">🌮</span>
             <span class="brand-text">El Mariachi</span>
         </a>
 
-        <!-- Botón Menú Colapsable -->
+        <!-- Botón Menú Colapsable para Móviles (Responsive Hamburger) -->
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMariachi" aria-controls="navbarMariachi" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -38,6 +40,7 @@
                         <i class="bi bi-envelope me-1"></i> Contacto
                     </a>
                 </li>
+                <!-- Carrito posicionado antes del botón de acceso -->
                 <li class="nav-item">
                     <a class="nav-link px-3 position-relative" href="carrito.php">
                         <i class="bi bi-cart3 me-1"></i> Carrito
@@ -46,11 +49,18 @@
                         </span>
                     </a>
                 </li>
+
+                <!-- Acceso Directo al Panel de Administración -->
+                <li class="nav-item">
+                    <a class="nav-link px-3 text-warning fw-bold" href="admin/index.php">
+                        <i class="bi bi-shield-lock-fill me-1"></i> Admin
+                    </a>
+                </li>
                 
-                <!-- Botón de Acceso -->
+                <!-- Botón de Acceso (Modal de Login CU1) -->
                 <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                     <button class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#loginModal">
-                        <i class="bi bi-person-circle me-1"></i> Acceder
+                        <i class="bi bi-person-circle me-1"></i> Iniciar Sesión
                     </button>
                 </li>
             </ul>
@@ -58,7 +68,7 @@
     </div>
 </nav>
 
-<!-- Modal de Iniciar Sesión -->
+<!-- Modal de Iniciar Sesión (CU1: Acceso por Perfiles) -->
 <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
@@ -101,9 +111,10 @@
                     </div>
                 </form>
             </div>
-            <div class="modal-footer justify-content-center bg-light">
+            <div class="modal-footer justify-content-between bg-light">
+                <a href="admin/index.php" class="text-decoration-none text-muted small"><i class="bi bi-gear-fill me-1"></i> Ir al Panel Admin</a>
                 <p class="mb-0 text-muted small">
-                    ¿Aún no tienes cuenta? <a href="login.php?action=register" class="text-mariachi fw-bold">Regístrate aquí</a>
+                    ¿Aún no tienes cuenta? <a href="login.php?action=register" class="text-mariachi fw-bold">Regístrate (CU3)</a>
                 </p>
             </div>
         </div>

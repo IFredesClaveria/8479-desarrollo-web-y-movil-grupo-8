@@ -24,10 +24,9 @@
                 <h5 class="text-gold fw-bold mb-3 border-bottom border-warning pb-2 d-inline-block">Enlaces Rápidos</h5>
                 <ul class="list-unstyled">
                     <li class="mb-2"><a href="index.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Inicio</a></li>
-                    <li class="mb-2"><a href="delivery.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Delivery / Catálogo</a></li>
+                    <li class="mb-2"><a href="delivery.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Delivery</a></li>
                     <li class="mb-2"><a href="carrito.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Mi Carrito de Compras</a></li>
-                    <li class="mb-2"><a href="login.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Mi Cuenta / Acceso</a></li>
-                    <li class="mb-2"><a href="admin/index.php" class="text-gold fw-semibold text-decoration-none"><i class="bi bi-shield-lock-fill text-gold me-1"></i> Panel de Administración</a></li>
+                    <li class="mb-2"><a href="login.php" class="text-white-50 text-decoration-none"><i class="bi bi-chevron-right text-gold me-1"></i> Acceso</a></li>
                 </ul>
             </div>
 

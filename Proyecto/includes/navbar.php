@@ -25,7 +25,7 @@
                 </li>
                 <li class="nav-item">
                     <a class="nav-link px-3" href="delivery.php">
-                        <i class="bi bi-menu-button-wide me-1"></i> Delivery / Menú
+                        <i class="bi bi-menu-button-wide me-1"></i> Delivery
                     </a>
                 </li>
                 <li class="nav-item">
@@ -57,7 +57,7 @@
                 <!-- Botón de Acceso -->
                 <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                     <button class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#loginModal">
-                        <i class="bi bi-person-circle me-1"></i> Iniciar Sesión
+                        <i class="bi bi-person-circle me-1"></i> Acceder
                     </button>
                 </li>
             </ul>
@@ -111,7 +111,7 @@
             <div class="modal-footer justify-content-between bg-light">
                 <a href="admin/index.php" class="text-decoration-none text-muted small"><i class="bi bi-gear-fill me-1"></i> Ir al Panel Admin</a>
                 <p class="mb-0 text-muted small">
-                    ¿Aún no tienes cuenta? <a href="login.php?action=register" class="text-mariachi fw-bold">Regístrate (CU3)</a>
+                    ¿Aún no tienes cuenta? <a href="login.php?action=register" class="text-mariachi fw-bold">Regístrate</a>
                 </p>
             </div>
         </div>

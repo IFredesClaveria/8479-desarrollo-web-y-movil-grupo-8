@@ -1,18 +1,17 @@
 <?php
-/**
- * admin/productos.php - Mantenedor de Productos (CRUD del Menú)
- * Taquería "El Mariachi"
- */
+
+// admin/productos.php - Mantenedor de Productos
+
 $pageTitle = "Panel de Administración - Mantenedor de Productos";
 include '../includes/header.php';
 ?>
 
 <div class="container-fluid py-4">
     <div class="row g-4">
-        <!-- Menú Lateral Reutilizable -->
+        <!-- Menú Lateral -->
         <?php include '../includes/admin-sidebar.php'; ?>
 
-        <!-- Contenido Principal: Mantenedor de Productos -->
+        <!-- Mantenedor de Productos -->
         <div class="col-lg-9 col-md-8">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>

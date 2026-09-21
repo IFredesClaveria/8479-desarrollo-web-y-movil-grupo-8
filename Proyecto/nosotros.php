@@ -1,14 +1,13 @@
 <?php
-/**
- * nosotros.php - Página Institucional: Historia, Misión y Valores
- * Taquería "El Mariachi"
- */
+
+// nosotros.php - Página Institucional: Historia, Misión y Valores
+
 $pageTitle = "Nuestra Historia & Valores";
 include 'includes/header.php';
 include 'includes/navbar.php';
 ?>
 
-<!-- Hero Section Institucional -->
+<!-- Hero Sección Institucional -->
 <section class="hero-mariachi text-white py-5 position-relative">
     <div class="container py-lg-4 text-center">
         <span class="hero-badge mb-3">
@@ -127,7 +126,6 @@ include 'includes/navbar.php';
     </div>
 </section>
 
-<!-- Call to Action -->
 <section class="py-5 bg-light text-center">
     <div class="container py-3">
         <h2 class="display-6 font-mariachi text-mariachi mb-3">¿Se te hizo agua la boca?</h2>

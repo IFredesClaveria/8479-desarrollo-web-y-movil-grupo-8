@@ -1,18 +1,17 @@
 <?php
-/**
- * admin/index.php - Dashboard Principal de Administración
- * Taquería "El Mariachi"
- */
+
+// admin/index.php - Dashboard Principal de Administración
+
 $pageTitle = "Panel de Administración - Dashboard";
 include '../includes/header.php';
 ?>
 
 <div class="container-fluid py-4">
     <div class="row g-4">
-        <!-- Menú Lateral Reutilizable -->
+        <!-- Menú Lateral -->
         <?php include '../includes/admin-sidebar.php'; ?>
 
-        <!-- Contenido Principal: Dashboard -->
+        <!-- Dashboard -->
         <div class="col-lg-9 col-md-8">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>

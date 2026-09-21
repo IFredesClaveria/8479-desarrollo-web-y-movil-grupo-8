@@ -371,9 +371,9 @@ $productosMenu = [
     ]
 ];
 
-/**
- * Función Auxiliar PHP para Renderizar Tarjetas de Producto
- */
+
+// Función Auxiliar PHP para Renderizar Tarjetas de Producto
+
 function renderCardProducto($producto) {
     $id = htmlspecialchars($producto['id']);
     $nombre = htmlspecialchars($producto['nombre']);
@@ -424,7 +424,7 @@ function renderCardProducto($producto) {
                     </div>
 
                     <div class="d-flex gap-1">
-                        <!-- Botón 1: Vista Rápida / Personalizar (Apertura Modal) -->
+                        <!-- Botón 1: Vista Rápida / Personalizar -->
                         <button type="button" 
                                 class="btn btn-outline-success btn-sm fw-bold rounded-pill px-3 py-2 shadow-sm"
                                 onclick="abrirVistaRapida('<?php echo $id; ?>')">
@@ -473,7 +473,7 @@ function renderCardProducto($producto) {
     </div>
 </section>
 
-<!-- Barra de Filtros por Categoría y Buscador en Tiempo Real -->
+<!-- Barra de Filtros por Categoría y Buscador -->
 <section class="py-3 bg-white sticky-top shadow-sm border-bottom" style="top: 70px; z-index: 990;">
     <div class="container">
         <div class="row g-3 align-items-center">
@@ -786,9 +786,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-/**
- * Función Vista Rápida e Ingredientes
- */
+// Función Vista Rápida e Ingredientes
+
 function abrirVistaRapida(id) {
     const prod = productosData.find(p => p.id === id);
     if (!prod) return;
@@ -859,10 +858,8 @@ function abrirVistaRapida(id) {
     const qvModal = new bootstrap.Modal(document.getElementById('quickViewModal'));
     qvModal.show();
 }
+// Recalcula el precio total 
 
-/**
- * Recalcula el precio total 
- */
 function recalcularTotalQV() {
     if (!currentQVProduct) return;
 
@@ -878,9 +875,7 @@ function recalcularTotalQV() {
     document.getElementById('qv-precio-total').textContent = `$${total.toLocaleString('es-CL')}`;
 }
 
-/**
- * Incrementa o decrementa la cantidad en el modal
- */
+// Incrementa o decrementa la cantidad en el modal
 function cambiarCantidadQV(delta) {
     currentQVCantidad += delta;
     if (currentQVCantidad < 1) currentQVCantidad = 1;
@@ -888,9 +883,8 @@ function cambiarCantidadQV(delta) {
     recalcularTotalQV();
 }
 
-/**
- * Agrega el producto configurado con extras al carrito en localStorage
- */
+// Agrega el producto configurado con extras al carrito en localStorage
+
 function agregarDesdeQV() {
     if (!currentQVProduct) return;
 
@@ -967,9 +961,6 @@ function agregarDesdeQV() {
     }
 }
 
-/**
- 
- */
 function md5Hash(str) {
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
@@ -979,9 +970,8 @@ function md5Hash(str) {
     return Math.abs(hash).toString(36);
 }
 
-/**
- * Agregar rápido
- */
+// Agregar rápido
+
 function agregarAlCarrito(id, nombre, precio, imagen) {
     let cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
     

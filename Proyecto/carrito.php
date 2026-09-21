@@ -35,7 +35,7 @@ if (file_exists('includes/navbar.php')) {
                     <i class="bi bi-cart-check-fill me-2"></i>Carrito y Gestión de Pedidos
                 </h1>
                 <p class="lead mb-0 text-light opacity-90">
-                    Revisa tu pedido (CU5), ingresa tus datos de despacho o solicita la anulación de una compra (CU7).
+                    Revisa tu pedido, ingresa tus datos de despacho o solicita la anulación de una compra.
                 </p>
             </div>
             <div class="col-md-4 text-center text-md-end mt-3 mt-md-0">
@@ -54,7 +54,7 @@ if (file_exists('includes/navbar.php')) {
         <!-- Fila Principal: Carrito + Proceso de Despacho -->
         <div class="row g-4" id="cart-main-container">
 
-            <!-- Columna Izquierda: Tabla del Pedido (CU5) y Solicitud de Anulación (CU7) -->
+            <!-- Columna Izquierda: Tabla del Pedido y Solicitud de Anulación -->
             <div class="col-lg-8">
 
                 <!-- CARD 1: DESGLOSE DEL PEDIDO (CU5) -->

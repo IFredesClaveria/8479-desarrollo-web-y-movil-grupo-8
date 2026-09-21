@@ -1,12 +1,13 @@
 <?php
 /**
- * delivery.php - Catálogo de Delivery y Menú Completo
+ * delivery-v2.php - Catálogo de Delivery y Menú Completo con Vista Rápida e Ingredientes Adicionales
  * Taquería "El Mariachi"
  * 
- * Cumple con los requerimientos de la evaluación y clases de Desarrollo Web y Móvil:
+ * Cumple con los requerimientos de Desarrollo Web y Móvil:
  * - Vista del menú organizado por categorías (Tacos, Burritos, Nachos, Bebidas, Promociones).
- * - Tarjetas de producto con imagen, precio, descripción, disponibilidad e interacción "Agregar al Carrito".
- * - Búsqueda en tiempo real (eventos JS), filtrado responsivo y gestión en localStorage.
+ * - Tarjetas de producto con imagen, precio, descripción, disponibilidad.
+ * - Modal de Vista Rápida ("Ver / Personalizar") para inspeccionar ingredientes base, seleccionar adicionales/extras, añadir notas para cocina y calcular el precio en tiempo real.
+ * - Integración completa con localStorage (mariachi_cart) y actualización dinámica.
  */
 
 $pageTitle = "Catálogo de Delivery - Menú Completo";
@@ -24,7 +25,7 @@ if (file_exists('includes/navbar.php')) {
     include 'navbar.php';
 }
 
-// Estructura de Datos del Menú
+// Estructura de Datos Ampliada del Menú con Ingredientes Base y Adicionales
 $productosMenu = [
     // --- TACOS ---
     [
@@ -35,10 +36,18 @@ $productosMenu = [
         'precio' => 5990,
         'descripcion' => '3 tacos en tortilla de maíz nixtamalizado, carne de cerdo adobada con achiote, piña asada, cilantro y cebolla picada.',
         'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock (Disponible)',
+        'stock_texto' => 'En Stock',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true
+        'destacado' => true,
+        'ingredientes_base' => ['Tortillas de maíz nixtamalizado (3)', 'Carne de cerdo al pastor', 'Piña asada dulce', 'Cilantro fresco', 'Cebolla fina'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Extra Guacamole Casero', 'precio' => 1000],
+            ['nombre' => 'Extra Queso Oaxaca Fundido', 'precio' => 800],
+            ['nombre' => 'Salsa Habanero Extra Picosa', 'precio' => 500],
+            ['nombre' => 'Porción Adicional de Piña Asada', 'precio' => 400],
+            ['nombre' => 'Doble Porción de Carne al Pastor', 'precio' => 1800]
+        ]
     ],
     [
         'id' => 'tac-02',
@@ -51,7 +60,14 @@ $productosMenu = [
         'stock_texto' => 'En Stock',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1615870216519-2f9fa575fa5c?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Tortillas de maíz', 'Carnitas de cerdo especiadas', 'Guacamole casero', 'Salsa verde martajada', 'Cilantro y cebolla'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Extra Guacamole', 'precio' => 1000],
+            ['nombre' => 'Chicharrón Crujiente Espolvoreado', 'precio' => 700],
+            ['nombre' => 'Extra Queso Gouda Gratinado', 'precio' => 800],
+            ['nombre' => 'Salsa Roja Asada Extra', 'precio' => 500]
+        ]
     ],
     [
         'id' => 'tac-03',
@@ -64,7 +80,14 @@ $productosMenu = [
         'stock_texto' => '¡Últimas 5 unidades!',
         'badge_class' => 'bg-warning text-dark',
         'imagen' => 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true
+        'destacado' => true,
+        'ingredientes_base' => ['3 Tortillas doradas en grasa de birria', 'Carne deshebrada de res', 'Queso fundido estilo Quesabirria', 'Cilantro y cebolla', 'Vaso de Consomé de Res (150ml)'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Vaso Extra de Consomé Concentrado', 'precio' => 1200],
+            ['nombre' => 'Doble Queso Fundido', 'precio' => 900],
+            ['nombre' => 'Salsa Macha con Chiles Secos', 'precio' => 600],
+            ['nombre' => 'Extra Guacamole', 'precio' => 1000]
+        ]
     ],
     [
         'id' => 'tac-04',
@@ -74,10 +97,17 @@ $productosMenu = [
         'precio' => 5490,
         'descripcion' => '3 tacos de maíz con salteado de champiñones al ajillo, pimientos asados, frijoles negros y láminas de palta fresca.',
         'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock',
+        'stock_texto' => 'En Stock (100% Vegano)',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1504544750208-dc0358e63f7f?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Tortillas de maíz nixtamalizado', 'Champiñones salteados al ajillo', 'Pimientos tricolores asados', 'Frijoles negros enteritos', 'Palta laminada fresca'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Extra Palta Fileteada', 'precio' => 900],
+            ['nombre' => 'Pico de Gallo Frijolero', 'precio' => 500],
+            ['nombre' => 'Salsa Verde de Tomatillo', 'precio' => 400],
+            ['nombre' => 'Queso Vegano a Base de Almendras', 'precio' => 1100]
+        ]
     ],
 
     // --- BURRITOS ---
@@ -92,7 +122,15 @@ $productosMenu = [
         'stock_texto' => 'En Stock (Recomendado)',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true
+        'destacado' => true,
+        'ingredientes_base' => ['Tortilla de trigo de 30cm', 'Lomo de res asado en cubos', 'Frijoles refritos cremosos', 'Arroz verde al cilantro', 'Guacamole artesanal', 'Mezcla de quesos cheddar y gouda'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Salsa Chipotle Crema Extra', 'precio' => 600],
+            ['nombre' => 'Tocino Crujiente Picado', 'precio' => 1000],
+            ['nombre' => 'Extra Guacamole', 'precio' => 1000],
+            ['nombre' => 'Salsa Jalapeño Toreado', 'precio' => 500],
+            ['nombre' => 'Doble Carne Asada', 'precio' => 2000]
+        ]
     ],
     [
         'id' => 'bur-02',
@@ -105,7 +143,14 @@ $productosMenu = [
         'stock_texto' => 'En Stock',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1584031036380-3fb6f23e7275?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Tortilla de trigo grande', 'Pechuga de pollo marinado', 'Choclo dulce salteado', 'Crema agria estilo México', 'Pico de gallo', 'Salsa chipotle cremosa'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Extra Pollo a la Parrilla', 'precio' => 1500],
+            ['nombre' => 'Extra Queso Fundido', 'precio' => 800],
+            ['nombre' => 'Guacamole Fresco', 'precio' => 1000],
+            ['nombre' => 'Papas Fritas Adentro del Burrito', 'precio' => 900]
+        ]
     ],
     [
         'id' => 'bur-03',
@@ -118,7 +163,13 @@ $productosMenu = [
         'stock_texto' => 'En Stock',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1566740933430-b5e70b06d9d5?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Tortilla de trigo integral', 'Frijoles negros guisados', 'Fajitas de cebolla y pimentón', 'Arroz mexicano rojo', 'Palta molida fresca'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Extra Palta Molida', 'precio' => 900],
+            ['nombre' => 'Champiñones al Ajillo', 'precio' => 1100],
+            ['nombre' => 'Salsa Verde Agria', 'precio' => 500]
+        ]
     ],
     [
         'id' => 'bur-04',
@@ -131,7 +182,11 @@ $productosMenu = [
         'stock_texto' => 'Agotado por hoy',
         'badge_class' => 'bg-danger',
         'imagen' => 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Tortilla de trigo artesanal', 'Carne deshebrada picosa', 'Chiles habaneros y jalapeños', 'Frijoles refritos', 'Queso cheddar'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Extra Salsa Habanero Fuego', 'precio' => 600]
+        ]
     ],
 
     // --- NACHOS ---
@@ -146,11 +201,18 @@ $productosMenu = [
         'stock_texto' => 'En Stock (Ideal compartir)',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1513456852971-30c0b8199d4d?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true
+        'destacado' => true,
+        'ingredientes_base' => ['Totopos de maíz fritos al momento', 'Salsa de queso cheddar tibia', 'Carne molida sazonada Tex-Mex', 'Rodajas de jalapeños encurtidos', 'Crema agria'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Pote Extra de Guacamole (100g)', 'precio' => 1200],
+            ['nombre' => 'Pote Extra de Queso Cheddar Caliente', 'precio' => 1000],
+            ['nombre' => 'Porción Extra de Jalapeños', 'precio' => 500],
+            ['nombre' => 'Pico de Gallo Fresco', 'precio' => 600]
+        ]
     ],
     [
         'id' => 'nac-02',
-        'nombre' => 'Nachos Gratificados con Queso Oaxaca',
+        'nombre' => 'Nachos Gratinados con Queso Oaxaca',
         'categoria' => 'nachos',
         'categoria_nombre' => 'Nachos',
         'precio' => 5990,
@@ -159,7 +221,13 @@ $productosMenu = [
         'stock_texto' => 'En Stock',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1582169505937-b9992bd01ed9?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Totopos horneados', 'Queso Oaxaca derretido', 'Queso Gouda gratinado', 'Frijoles refritos', 'Pico de gallo y ciboulette'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Doble Gratinado de Queso Oaxaca', 'precio' => 1200],
+            ['nombre' => 'Carne Molida o Pollo Adicional', 'precio' => 1500],
+            ['nombre' => 'Guacamole Casero', 'precio' => 1000]
+        ]
     ],
     [
         'id' => 'nac-03',
@@ -172,7 +240,13 @@ $productosMenu = [
         'stock_texto' => 'Pocas Unidades',
         'badge_class' => 'bg-warning text-dark',
         'imagen' => 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Totopos crujientes de Maíz', 'Pollo a la parrilla picado', 'Tocino de cerdo especiado', 'Salsa BBQ Chipotle', 'Guacamole fresco'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Extra Tocino Crujiente', 'precio' => 1100],
+            ['nombre' => 'Salsa Cheddar Extra', 'precio' => 900],
+            ['nombre' => 'Jalapeños en Rodajas', 'precio' => 500]
+        ]
     ],
 
     // --- BEBIDAS ---
@@ -187,7 +261,13 @@ $productosMenu = [
         'stock_texto' => 'En Stock (Hecha hoy)',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true
+        'destacado' => true,
+        'ingredientes_base' => ['Extracto de Arroz nixtamalizado', 'Leche entera', 'Canela molida de Ceylán', 'Extracto de Vainilla', 'Hielo frappé'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Topping Extra de Canela en Polvo', 'precio' => 200],
+            ['nombre' => 'Cambio a Leche de Almendras (Sin Lactosa)', 'precio' => 500],
+            ['nombre' => 'Agrandar a 750ml (Edición Gigante)', 'precio' => 800]
+        ]
     ],
     [
         'id' => 'beb-02',
@@ -200,7 +280,12 @@ $productosMenu = [
         'stock_texto' => 'En Stock',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Infusión concentrada de flor de jamaica', 'Agua purificada', 'Toque de zumo de limón', 'Azúcar rubia'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Escarchado con Tajín en el Borde', 'precio' => 300],
+            ['nombre' => 'Agrandar a 750ml', 'precio' => 800]
+        ]
     ],
     [
         'id' => 'beb-03',
@@ -213,7 +298,12 @@ $productosMenu = [
         'stock_texto' => 'En Stock',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Zumo de lima agria natural', 'Néctar de pomelo rosa', 'Hielo frappé', 'Escarchado de sal marina y Tajín'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Doble Escarchado con Tajín & Chile', 'precio' => 300],
+            ['nombre' => 'Jarabe de Maracuyá Adicional', 'precio' => 600]
+        ]
     ],
     [
         'id' => 'beb-04',
@@ -226,7 +316,11 @@ $productosMenu = [
         'stock_texto' => 'En Stock',
         'badge_class' => 'bg-success',
         'imagen' => 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['Lata de 350ml helada a elección'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Vaso con Hielo y Rodaja de Limón', 'precio' => 200]
+        ]
     ],
 
     // --- PROMOCIONES ---
@@ -241,7 +335,13 @@ $productosMenu = [
         'stock_texto' => 'Promoción Activa (-15% Dcto)',
         'badge_class' => 'bg-gold text-dark fw-bold',
         'imagen' => 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true
+        'destacado' => true,
+        'ingredientes_base' => ['6 Tacos (Pastor o Carnitas)', '1 Nachos Especiales con Queso Cheddar', '2 Aguas Frescas de 500ml (Horchata o Jamaica)'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Cambiar Tacos a Tacos de Birria', 'precio' => 1200],
+            ['nombre' => 'Extra Pote de Guacamole Grande (200g)', 'precio' => 1800],
+            ['nombre' => 'Salsa Habanero Extra', 'precio' => 500]
+        ]
     ],
     [
         'id' => 'pro-02',
@@ -249,12 +349,17 @@ $productosMenu = [
         'categoria' => 'promociones',
         'categoria_nombre' => 'Promociones',
         'precio' => 26990,
-        'descripcion' => 'Incluye: 2 Burritos Supreme + 6 Tacos al Pastor + 1 Nachos Gratificados + 1 Litro de Agua de Horchata.',
+        'descripcion' => 'Incluye: 2 Burritos Supreme + 6 Tacos al Pastor + 1 Nachos Gratinados + 1 Litro de Agua de Horchata.',
         'disponibilidad' => 'disponible',
         'stock_texto' => 'Ahorro de $5.000',
         'badge_class' => 'bg-gold text-dark fw-bold',
         'imagen' => 'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true
+        'destacado' => true,
+        'ingredientes_base' => ['2 Burritos Supreme de Lomo Res', '6 Tacos al Pastor con Piña', '1 Nachos Gratinados Oaxaca', 'Botella 1 Litro Horchata'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Pote Familiar Guacamole & Totopos Extra', 'precio' => 2500],
+            ['nombre' => 'Salsas Surtidas (Verde, Roja, Chipotle, Habanero)', 'precio' => 1500]
+        ]
     ],
     [
         'id' => 'pro-03',
@@ -267,7 +372,12 @@ $productosMenu = [
         'stock_texto' => 'Oferta Exclusiva Web',
         'badge_class' => 'bg-danger text-white fw-bold',
         'imagen' => 'https://images.unsplash.com/photo-1504544750208-dc0358e63f7f?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false
+        'destacado' => false,
+        'ingredientes_base' => ['9 Tacos al Pastor (3 porciones)', 'Piña asada, cilantro y cebolla', 'Salsas verde y roja'],
+        'ingredientes_extra' => [
+            ['nombre' => 'Extra Guacamole', 'precio' => 1000],
+            ['nombre' => 'Extra Queso Fundido', 'precio' => 800]
+        ]
     ]
 ];
 
@@ -317,23 +427,33 @@ function renderCardProducto($producto) {
                     <?php echo $descripcion; ?>
                 </p>
                 
-                <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-auto">
+                <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-auto flex-wrap gap-2">
                     <div>
-                        <span class="text-muted small d-block">Precio:</span>
+                        <span class="text-muted small d-block">Precio base:</span>
                         <span class="text-gold fw-bold fs-4">$<?php echo $precio; ?></span>
                     </div>
 
-                    <?php if ($disponible): ?>
+                    <div class="d-flex gap-1">
+                        <!-- Botón 1: Vista Rápida / Personalizar (Apertura Modal) -->
                         <button type="button" 
-                                class="btn btn-gold text-dark fw-bold rounded-pill px-3 py-2 shadow-sm"
-                                onclick="agregarAlCarrito('<?php echo $id; ?>', '<?php echo addslashes($nombre); ?>', <?php echo $rawPrecio; ?>, '<?php echo $imagen; ?>')">
-                            <i class="bi bi-cart-plus me-1"></i> Agregar
+                                class="btn btn-outline-success btn-sm fw-bold rounded-pill px-3 py-2 shadow-sm"
+                                onclick="abrirVistaRapida('<?php echo $id; ?>')">
+                            <i class="bi bi-eye-fill me-1"></i> Ver
                         </button>
-                    <?php else: ?>
-                        <button type="button" class="btn btn-secondary text-white fw-bold rounded-pill px-3 py-2" disabled>
-                            <i class="bi bi-x-circle me-1"></i> Agotado
-                        </button>
-                    <?php endif; ?>
+
+                        <?php if ($disponible): ?>
+                            <!-- Botón 2: Agregar Directo al Carrito -->
+                            <button type="button" 
+                                    class="btn btn-gold btn-sm text-dark fw-bold rounded-pill px-3 py-2 shadow-sm"
+                                    onclick="agregarAlCarrito('<?php echo $id; ?>', '<?php echo addslashes($nombre); ?>', <?php echo $rawPrecio; ?>, '<?php echo $imagen; ?>')">
+                                <i class="bi bi-cart-plus me-1"></i> +Carrito
+                            </button>
+                        <?php else: ?>
+                            <button type="button" class="btn btn-secondary btn-sm text-white fw-bold rounded-pill px-3 py-2" disabled>
+                                Agotado
+                            </button>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
         </div>
@@ -351,7 +471,7 @@ function renderCardProducto($producto) {
                     <i class="bi bi-journal-richtext me-2"></i>Catálogo de Delivery
                 </h1>
                 <p class="lead mb-0 text-light opacity-90">
-                    Sabor 100% artesanal a la puerta de tu casa. Explora nuestras especialidades y arma tu pedido.
+                    Sabor 100% artesanal a la puerta de tu casa. Personaliza tus productos con ingredientes adicionales.
                 </p>
             </div>
             <div class="col-md-4 text-center text-md-end">
@@ -514,6 +634,85 @@ function renderCardProducto($producto) {
     </div>
 </main>
 
+<!-- MODAL DE VISTA RÁPIDA E INGREDIENTES ADICIONALES -->
+<div class="modal fade" id="quickViewModal" tabindex="-1" aria-labelledby="quickViewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg overflow-hidden">
+            <div class="modal-header bg-mariachi text-white py-3">
+                <h5 class="modal-title font-mariachi fs-3 text-gold" id="quickViewModalLabel">
+                    <i class="bi bi-journal-check me-2"></i>Vista Rápida & Personalización
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-4 align-items-center">
+                    <!-- Columna Izquierda: Imagen y Estado -->
+                    <div class="col-md-5 text-center">
+                        <div class="position-relative overflow-hidden rounded-4 shadow-sm bg-light mb-3" style="height: 250px;">
+                            <img id="qv-imagen" src="" class="w-100 h-100" style="object-fit: cover;" alt="Producto">
+                        </div>
+                        <span id="qv-badge" class="badge bg-success px-3 py-2 rounded-pill fs-6 shadow-sm">En Stock</span>
+                    </div>
+                    
+                    <!-- Columna Derecha: Detalle e Ingredientes Adicionales -->
+                    <div class="col-md-7">
+                        <span id="qv-categoria" class="badge bg-light text-mariachi border fw-bold text-uppercase px-2 py-1 mb-2">Categoría</span>
+                        <h3 id="qv-nombre" class="font-mariachi text-mariachi mb-2 display-6">Nombre Producto</h3>
+                        <p id="qv-descripcion" class="text-muted small mb-3">Descripción detallada del producto...</p>
+                        
+                        <!-- Sección: Ingredientes Base -->
+                        <div class="mb-3">
+                            <h6 class="fw-bold text-dark mb-1 small text-uppercase tracking-wider">
+                                <i class="bi bi-basket-fill text-mariachi me-1"></i> Ingredientes Incluidos:
+                            </h6>
+                            <div id="qv-ingredientes-base" class="d-flex flex-wrap gap-1">
+                                <!-- Dinámico -->
+                            </div>
+                        </div>
+
+                        <!-- Sección: Ingredientes Adicionales / Extras -->
+                        <div class="mb-3">
+                            <h6 class="fw-bold text-dark mb-2 small text-uppercase tracking-wider">
+                                <i class="bi bi-plus-circle-fill text-warning me-1"></i> Agregar Extras / Adicionales:
+                            </h6>
+                            <div id="qv-ingredientes-extra" class="bg-light p-3 rounded-3 border" style="max-height: 160px; overflow-y: auto;">
+                                <!-- Dinámico con checkboxes -->
+                            </div>
+                        </div>
+
+                        <!-- Indicaciones especiales -->
+                        <div class="mb-3">
+                            <label for="qv-notas" class="form-label fw-bold text-dark small mb-1">
+                                <i class="bi bi-pencil-square me-1"></i> Notas especiales para cocina:
+                            </label>
+                            <input type="text" id="qv-notas" class="form-control form-control-sm" placeholder="Ej: Sin cebolla, salsa verde aparte...">
+                        </div>
+
+                        <!-- Totalizador y Control de Cantidad -->
+                        <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-3 flex-wrap gap-2">
+                            <div>
+                                <span class="text-muted small d-block">Precio Final:</span>
+                                <span id="qv-precio-total" class="text-gold fw-bold fs-2">$0</span>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="input-group input-group-sm" style="width: 110px;">
+                                    <button class="btn btn-outline-secondary fw-bold" type="button" onclick="cambiarCantidadQV(-1)">-</button>
+                                    <input type="text" id="qv-cantidad" class="form-control text-center fw-bold bg-white" value="1" readonly>
+                                    <button class="btn btn-outline-secondary fw-bold" type="button" onclick="cambiarCantidadQV(1)">+</button>
+                                </div>
+                                <button type="button" id="qv-btn-agregar" class="btn btn-gold text-dark fw-bold rounded-pill px-4 py-2 shadow-sm" onclick="agregarDesdeQV()">
+                                    <i class="bi bi-cart-plus-fill me-1"></i> Añadir al Carrito
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Componente Toast para Notificación de "Agregar al Carrito" -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
     <div id="toastCart" class="toast align-items-center text-white bg-mariachi border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
@@ -527,8 +726,13 @@ function renderCardProducto($producto) {
     </div>
 </div>
 
-<!-- JavaScript para Interacción Dinámica del Menú -->
+<!-- JavaScript para Interacción Dinámica y Vista Rápida -->
 <script>
+// Exponer array completo de productos a JavaScript
+const productosData = <?php echo json_encode($productosMenu); ?>;
+let currentQVProduct = null;
+let currentQVCantidad = 1;
+
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Filtrado por Categorías
     const filterButtons = document.querySelectorAll('.filter-btn');
@@ -593,7 +797,200 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /**
- * Función JavaScript para Agregar Producto al Carrito (localStorage)
+ * Función para abrir Modal de Vista Rápida e Ingredientes Adicionales
+ */
+function abrirVistaRapida(id) {
+    const prod = productosData.find(p => p.id === id);
+    if (!prod) return;
+
+    currentQVProduct = prod;
+    currentQVCantidad = 1;
+
+    document.getElementById('qv-nombre').textContent = prod.nombre;
+    document.getElementById('qv-categoria').textContent = prod.categoria_nombre || prod.categoria;
+    document.getElementById('qv-descripcion').textContent = prod.descripcion;
+    document.getElementById('qv-imagen').src = prod.imagen;
+    document.getElementById('qv-cantidad').value = 1;
+    document.getElementById('qv-notas').value = '';
+
+    const badgeEl = document.getElementById('qv-badge');
+    badgeEl.textContent = prod.stock_texto;
+    badgeEl.className = `badge ${prod.badge_class} px-3 py-2 rounded-pill fs-6 shadow-sm`;
+
+    const btnAgregar = document.getElementById('qv-btn-agregar');
+    if (prod.disponibilidad === 'agotado') {
+        btnAgregar.disabled = true;
+        btnAgregar.innerHTML = '<i class="bi bi-x-circle me-1"></i> Agotado';
+        btnAgregar.className = 'btn btn-secondary text-white fw-bold rounded-pill px-4 py-2';
+    } else {
+        btnAgregar.disabled = false;
+        btnAgregar.innerHTML = '<i class="bi bi-cart-plus-fill me-1"></i> Añadir al Carrito';
+        btnAgregar.className = 'btn btn-gold text-dark fw-bold rounded-pill px-4 py-2 shadow-sm';
+    }
+
+    // Renderizar Ingredientes Base
+    const baseContainer = document.getElementById('qv-ingredientes-base');
+    baseContainer.innerHTML = '';
+    if (prod.ingredientes_base && prod.ingredientes_base.length > 0) {
+        prod.ingredientes_base.forEach(ing => {
+            const span = document.createElement('span');
+            span.className = 'badge bg-light text-dark border me-1 mb-1 font-weight-normal';
+            span.innerHTML = `<i class="bi bi-check2 text-success me-1"></i>${ing}`;
+            baseContainer.appendChild(span);
+        });
+    } else {
+        baseContainer.innerHTML = '<span class="text-muted small">Receta estándar de la casa</span>';
+    }
+
+    // Renderizar Ingredientes Extra / Adicionales
+    const extraContainer = document.getElementById('qv-ingredientes-extra');
+    extraContainer.innerHTML = '';
+    if (prod.ingredientes_extra && prod.ingredientes_extra.length > 0) {
+        prod.ingredientes_extra.forEach((ext, idx) => {
+            const div = document.createElement('div');
+            div.className = 'form-check d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom border-light';
+            div.innerHTML = `
+                <div>
+                    <input class="form-check-input qv-extra-check" type="checkbox" data-nombre="${ext.nombre}" data-precio="${ext.precio}" id="extra_${idx}" onchange="recalcularTotalQV()">
+                    <label class="form-check-label small text-dark fw-semibold" for="extra_${idx}">
+                        ${ext.nombre}
+                    </label>
+                </div>
+                <span class="badge bg-gold text-dark fw-bold">+${ext.precio.toLocaleString('es-CL')}</span>
+            `;
+            extraContainer.appendChild(div);
+        });
+    } else {
+        extraContainer.innerHTML = '<p class="text-muted small mb-0">Sin extras disponibles para este producto.</p>';
+    }
+
+    recalcularTotalQV();
+
+    const qvModal = new bootstrap.Modal(document.getElementById('quickViewModal'));
+    qvModal.show();
+}
+
+/**
+ * Recalcula el precio total del modal sumando extras y multiplicando por la cantidad
+ */
+function recalcularTotalQV() {
+    if (!currentQVProduct) return;
+
+    let unitPrice = currentQVProduct.precio;
+    const extraChecks = document.querySelectorAll('.qv-extra-check:checked');
+
+    extraChecks.forEach(chk => {
+        const precioExtra = parseInt(chk.getAttribute('data-precio')) || 0;
+        unitPrice += precioExtra;
+    });
+
+    const total = unitPrice * currentQVCantidad;
+    document.getElementById('qv-precio-total').textContent = `$${total.toLocaleString('es-CL')}`;
+}
+
+/**
+ * Incrementa o decrementa la cantidad en el modal
+ */
+function cambiarCantidadQV(delta) {
+    currentQVCantidad += delta;
+    if (currentQVCantidad < 1) currentQVCantidad = 1;
+    document.getElementById('qv-cantidad').value = currentQVCantidad;
+    recalcularTotalQV();
+}
+
+/**
+ * Agrega el producto configurado con extras al carrito en localStorage
+ */
+function agregarDesdeQV() {
+    if (!currentQVProduct) return;
+
+    let cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
+
+    // Recopilar extras seleccionados
+    const extraChecks = document.querySelectorAll('.qv-extra-check:checked');
+    let extraNombres = [];
+    let extraTotal = 0;
+
+    extraChecks.forEach(chk => {
+        extraNombres.push(chk.getAttribute('data-nombre'));
+        extraTotal += parseInt(chk.getAttribute('data-precio')) || 0;
+    });
+
+    const unitPrice = currentQVProduct.precio + extraTotal;
+    const notas = document.getElementById('qv-notas').value.trim();
+
+    // Generar un ID compuesto o único para productos con extras o notas diferentes
+    const extrasKey = extraNombres.sort().join('|') + (notas ? `|nota:${notas}` : '');
+    const itemId = extrasKey ? `${currentQVProduct.id}_custom_${md5Hash(extrasKey)}` : currentQVProduct.id;
+
+    // Nombre compuesto descriptivo
+    let itemNombre = currentQVProduct.nombre;
+    if (extraNombres.length > 0) {
+        itemNombre += ` (+ ${extraNombres.join(', ')})`;
+    }
+    if (notas) {
+        itemNombre += ` [Nota: ${notas}]`;
+    }
+
+    const existingIndex = cart.findIndex(item => item.id === itemId);
+    if (existingIndex > -1) {
+        cart[existingIndex].cantidad += currentQVCantidad;
+    } else {
+        cart.push({
+            id: itemId,
+            base_id: currentQVProduct.id,
+            nombre: itemNombre,
+            precio: unitPrice,
+            imagen: currentQVProduct.imagen,
+            cantidad: currentQVCantidad,
+            extras: extraNombres,
+            notas: notas
+        });
+    }
+
+    localStorage.setItem('mariachi_cart', JSON.stringify(cart));
+
+    // Actualizar badge
+    if (typeof updateCartBadge === 'function') {
+        updateCartBadge();
+    } else {
+        const totalItems = cart.reduce((sum, item) => sum + item.cantidad, 0);
+        const badge = document.getElementById('cart-badge');
+        if (badge) badge.textContent = totalItems;
+    }
+
+    // Cerrar Modal
+    const qvModalEl = document.getElementById('quickViewModal');
+    const modalInstance = bootstrap.Modal.getInstance(qvModalEl);
+    if (modalInstance) modalInstance.hide();
+
+    // Mostrar Notificación Toast
+    const toastMsg = document.getElementById('toast-message');
+    if (toastMsg) {
+        toastMsg.innerHTML = `<strong>${currentQVProduct.nombre}</strong> (x${currentQVCantidad}) agregado al carrito ($${(unitPrice * currentQVCantidad).toLocaleString('es-CL')}).`;
+    }
+
+    const toastEl = document.getElementById('toastCart');
+    if (toastEl && window.bootstrap) {
+        const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+        toast.show();
+    }
+}
+
+/**
+ * Función auxiliar para generar un hash simple de cadena
+ */
+function md5Hash(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        hash = (hash << 5) - hash + str.charCodeAt(i);
+        hash |= 0;
+    }
+    return Math.abs(hash).toString(36);
+}
+
+/**
+ * Agregar rápido estándar sin extras
  */
 function agregarAlCarrito(id, nombre, precio, imagen) {
     let cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
@@ -613,7 +1010,6 @@ function agregarAlCarrito(id, nombre, precio, imagen) {
 
     localStorage.setItem('mariachi_cart', JSON.stringify(cart));
 
-    // Actualizar badge en el navbar
     if (typeof updateCartBadge === 'function') {
         updateCartBadge();
     } else {
@@ -622,7 +1018,6 @@ function agregarAlCarrito(id, nombre, precio, imagen) {
         if (badge) badge.textContent = totalItems;
     }
 
-    // Mostrar Notificación Toast
     const toastMsg = document.getElementById('toast-message');
     if (toastMsg) {
         toastMsg.innerHTML = `<strong>${nombre}</strong> agregado al carrito ($${precio.toLocaleString('es-CL')}).`;

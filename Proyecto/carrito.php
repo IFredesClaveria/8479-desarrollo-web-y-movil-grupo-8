@@ -1,18 +1,8 @@
 <?php
-/**
- * carrito.php - Carrito de Compras y Gestión de Pedidos
- * Taquería "El Mariachi"
- * 
- * Requerimientos y Casos de Uso integrados:
- * - CU5: Generar Pedido - Desglose interactivo del pedido, modificación de cantidades,
- *        eliminación de ítems, cálculo dinámico de totales, costo de despacho y selección de método de pago.
- * - CU7: Anular Compra - Formulario de solicitud de anulación de pedidos emitidos con motivo y seguimiento.
- * - Boleta Digital & Confirmación de Venta (CU6 / RF8).
- */
 
 $pageTitle = "Mi Carrito y Gestión de Pedidos - El Mariachi";
 
-// Inclusión adaptable de cabecera y navegación
+
 if (file_exists('includes/header.php')) {
     include 'includes/header.php';
 } elseif (file_exists('header.php')) {
@@ -26,7 +16,7 @@ if (file_exists('includes/navbar.php')) {
 }
 ?>
 
-<!-- Banner Superior de Carrito y Gestión -->
+<!-- Banner Superior -->
 <section class="bg-mariachi text-white py-4 shadow-sm border-bottom border-warning">
     <div class="container">
         <div class="row align-items-center">
@@ -47,17 +37,17 @@ if (file_exists('includes/navbar.php')) {
     </div>
 </section>
 
-<!-- Contenido Principal del Carrito -->
+<!-- Contenido Principal -->
 <main class="py-5" style="background-color: var(--color-bg-light, #FDFCF7);">
     <div class="container">
 
-        <!-- Fila Principal: Carrito + Proceso de Despacho -->
+        <!-- Carrito + Proceso de Despacho -->
         <div class="row g-4" id="cart-main-container">
 
             <!-- Columna Izquierda: Tabla del Pedido y Solicitud de Anulación -->
             <div class="col-lg-8">
 
-                <!-- CARD 1: DESGLOSE DEL PEDIDO (CU5) -->
+                <!-- CARD 1: DESGLOSE DEL PEDIDO -->
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
                     <div class="card-header bg-mariachi text-white p-3 d-flex justify-content-between align-items-center">
                         <h2 class="h5 font-mariachi text-gold mb-0">
@@ -80,7 +70,6 @@ if (file_exists('includes/navbar.php')) {
                                     </tr>
                                 </thead>
                                 <tbody id="cart-table-body">
-                                    <!-- Filas generadas dinámicamente mediante JavaScript -->
                                 </tbody>
                             </table>
                         </div>
@@ -98,7 +87,7 @@ if (file_exists('includes/navbar.php')) {
                         </div>
                     </div>
 
-                    <!-- Footer de la Tabla de Productos -->
+                    <!-- Footer Tabla de Productos -->
                     <div class="card-footer bg-light p-3 d-flex justify-content-between align-items-center flex-wrap gap-2" id="cart-table-footer">
                         <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="confirmClearCart()">
                             <i class="bi bi-trash me-1"></i> Vaciar Carrito
@@ -109,7 +98,7 @@ if (file_exists('includes/navbar.php')) {
                     </div>
                 </div>
 
-                <!-- CARD 2: SOLICITUD DE ANULACIÓN DE COMPRA (CU7) -->
+                <!-- CARD 2: ANULACIÓN DE COMPRA -->
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                     <div class="card-header bg-mariachi-dark text-white p-3">
                         <h2 class="h5 font-mariachi text-gold mb-0">
@@ -161,7 +150,6 @@ if (file_exists('includes/navbar.php')) {
                             </div>
                         </form>
 
-                        <!-- Feedback de Anulación -->
                         <div id="anulacionAlert" class="alert alert-success mt-3 d-none rounded-3 small mb-0" role="alert">
                             <i class="bi bi-check-circle-fill me-2"></i>
                             <span id="anulacionAlertMsg">Solicitud de anulación enviada correctamente.</span>
@@ -171,10 +159,10 @@ if (file_exists('includes/navbar.php')) {
 
             </div>
 
-            <!-- Columna Derecha: Formulario de Envío, Cupones y Confirmación de Compra -->
+            <!-- Formulario de Envío, Cupones y Confirmación de Compra -->
             <div class="col-lg-4">
 
-                <!-- CARD 3: RESUMEN DE COMPRA Y TOTALES -->
+                <!-- CARD 3: RESUMEN DE COMPRA -->
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
                     <div class="card-header bg-mariachi text-white p-3">
                         <h2 class="h5 font-mariachi text-gold mb-0">
@@ -199,7 +187,7 @@ if (file_exists('includes/navbar.php')) {
 
                         <hr class="my-3">
 
-                        <!-- Código de Descuento / Cupón -->
+                        <!-- Cupón -->
                         <div class="mb-3">
                             <label for="couponCode" class="form-label small fw-bold text-muted">¿Tienes un Cupón de Descuento?</label>
                             <div class="input-group input-group-sm">
@@ -218,7 +206,7 @@ if (file_exists('includes/navbar.php')) {
                     </div>
                 </div>
 
-                <!-- CARD 4: FORMULARIO DE ENVÍO Y MÉTODO DE PAGO (CU5) -->
+                <!-- CARD 4: ENVÍO Y MÉTODO DE PAGO -->
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                     <div class="card-header bg-mariachi text-white p-3">
                         <h2 class="h5 font-mariachi text-gold mb-0">
@@ -255,7 +243,7 @@ if (file_exists('includes/navbar.php')) {
                                 <div class="form-text small">Para el envío de tu boleta digital (CU6 / RF8).</div>
                             </div>
 
-                            <!-- Dirección de Despacho -->
+                            <!-- Dirección -->
                             <h6 class="fw-bold text-mariachi border-bottom pb-2 mb-3 mt-4">
                                 <i class="bi bi-geo-alt-fill me-1"></i> Dirección de Despacho
                             </h6>
@@ -322,7 +310,7 @@ if (file_exists('includes/navbar.php')) {
                                 </div>
                             </div>
 
-                            <!-- Botón de Confirmación -->
+                            <!-- Botón Confirmación -->
                             <div class="d-grid">
                                 <button type="submit" id="btn-submit-order" class="btn btn-gold btn-lg text-dark fw-bold rounded-pill shadow-sm py-3">
                                     <i class="bi bi-bag-check-fill me-2"></i>Confirmar y Realizar Pedido
@@ -338,7 +326,6 @@ if (file_exists('includes/navbar.php')) {
     </div>
 </main>
 
-<!-- MODAL DE ÉXITO Y BOLETA DIGITAL (CU5 / CU6 / RF8) -->
 <div class="modal fade" id="modalOrderSuccess" tabindex="-1" aria-labelledby="modalOrderSuccessLabel" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
@@ -349,7 +336,7 @@ if (file_exists('includes/navbar.php')) {
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4" id="modal-receipt-body">
-                <!-- Se llena dinámicamente con la boleta digital -->
+                
             </div>
             <div class="modal-footer bg-light justify-content-between">
                 <button type="button" class="btn btn-outline-secondary rounded-pill" onclick="window.print()">
@@ -363,7 +350,7 @@ if (file_exists('includes/navbar.php')) {
     </div>
 </div>
 
-<!-- JavaScript para Lógica e Interacción del Carrito -->
+
 <script>
 let shippingCosts = {
     'maipu': 1500,
@@ -380,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /**
- * Renderiza la tabla con los productos desde localStorage (CU5)
+ * Renderiza la tabla con los productos desde localStorage 
  */
 function renderCart() {
     const cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
@@ -540,7 +527,7 @@ function updateSummaryTotals(subtotal) {
 }
 
 /**
- * Aplicación de Cupón Promocional
+ * Aplicación de Cupón
  */
 function applyCoupon() {
     const input = document.getElementById('couponCode');
@@ -569,7 +556,7 @@ function applyCoupon() {
 }
 
 /**
- * Procesamiento de la Confirmación del Pedido (CU5 / CU6)
+ * Confirmación del Pedido 
  */
 function processOrder(e) {
     e.preventDefault();
@@ -610,7 +597,7 @@ function processOrder(e) {
     const orderFolio = 'ORD-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
     const fechaHora = new Date().toLocaleString('es-CL');
 
-    // Construir la Boleta Digital Simulada (CU6 / RF8)
+    // Construir la Boleta Digital
     let receiptItemsHtml = '';
     cart.forEach(item => {
         receiptItemsHtml += `
@@ -695,7 +682,7 @@ function processOrder(e) {
 
     document.getElementById('modal-receipt-body').innerHTML = receiptHtml;
 
-    // Guardar pedido en historial de orders
+    // Guardar pedido en historial
     let orders = JSON.parse(localStorage.getItem('mariachi_orders')) || [];
     orders.unshift({
         folio: orderFolio,
@@ -725,7 +712,7 @@ function closeOrderModal() {
 }
 
 /**
- * Procesamiento de Solicitud de Anulación de Compra (CU7)
+ * Solicitud de Anulación de Compra 
  */
 function processAnulacion(e) {
     e.preventDefault();
@@ -743,7 +730,7 @@ function processAnulacion(e) {
         return;
     }
 
-    // Actualizar estado en pedidos si existe
+    // Actualizar estado en pedidos
     let orders = JSON.parse(localStorage.getItem('mariachi_orders')) || [];
     let found = orders.find(o => o.folio.toLowerCase() === folio.toLowerCase());
     if (found) {

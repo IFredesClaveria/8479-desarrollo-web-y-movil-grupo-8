@@ -1,14 +1,4 @@
 <?php
-/**
- * delivery-v2.php - Catálogo de Delivery y Menú Completo con Vista Rápida e Ingredientes Adicionales
- * Taquería "El Mariachi"
- * 
- * Cumple con los requerimientos de Desarrollo Web y Móvil:
- * - Vista del menú organizado por categorías (Tacos, Burritos, Nachos, Bebidas, Promociones).
- * - Tarjetas de producto con imagen, precio, descripción, disponibilidad.
- * - Modal de Vista Rápida ("Ver / Personalizar") para inspeccionar ingredientes base, seleccionar adicionales/extras, añadir notas para cocina y calcular el precio en tiempo real.
- * - Integración completa con localStorage (mariachi_cart) y actualización dinámica.
- */
 
 $pageTitle = "Catálogo de Delivery - Menú Completo";
 
@@ -487,7 +477,7 @@ function renderCardProducto($producto) {
 <section class="py-3 bg-white sticky-top shadow-sm border-bottom" style="top: 70px; z-index: 990;">
     <div class="container">
         <div class="row g-3 align-items-center">
-            <!-- Categorías (Navegación por Píldoras) -->
+            <!-- Categorías -->
             <div class="col-lg-8">
                 <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-lg-start" id="category-filters">
                     <button type="button" class="btn btn-mariachi btn-sm rounded-pill px-3 py-2 active filter-btn" data-category="todos">
@@ -511,7 +501,7 @@ function renderCardProducto($producto) {
                 </div>
             </div>
 
-            <!-- Buscador en tiempo real (Keyup Event) -->
+            <!-- Buscador -->
             <div class="col-lg-4">
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0">
@@ -524,11 +514,11 @@ function renderCardProducto($producto) {
     </div>
 </section>
 
-<!-- Contenido Principal: Tarjetas de Productos Organizadas por Categoría -->
+<!-- Productos Organizados por Categoría -->
 <main class="py-5" style="background-color: var(--color-bg-light, #FDFCF7);">
     <div class="container">
         
-        <!-- Mensaje de Búsqueda Sin Resultados -->
+        <!-- Búsqueda Sin Resultados -->
         <div id="no-results" class="text-center py-5 d-none">
             <i class="bi bi-search-heart display-1 text-muted mb-3 d-block"></i>
             <h3 class="font-mariachi text-mariachi">No encontramos productos con esa búsqueda</h3>
@@ -634,7 +624,7 @@ function renderCardProducto($producto) {
     </div>
 </main>
 
-<!-- MODAL DE VISTA RÁPIDA E INGREDIENTES ADICIONALES -->
+<!-- VISTA RÁPIDA E INGREDIENTES -->
 <div class="modal fade" id="quickViewModal" tabindex="-1" aria-labelledby="quickViewModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow-lg overflow-hidden">
@@ -713,7 +703,7 @@ function renderCardProducto($producto) {
     </div>
 </div>
 
-<!-- Componente Toast para Notificación de "Agregar al Carrito" -->
+<!-- Notificación de "Agregar al Carrito" -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
     <div id="toastCart" class="toast align-items-center text-white bg-mariachi border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
@@ -726,9 +716,9 @@ function renderCardProducto($producto) {
     </div>
 </div>
 
-<!-- JavaScript para Interacción Dinámica y Vista Rápida -->
+<!-- Interacción Dinámica y Vista Rápida -->
 <script>
-// Exponer array completo de productos a JavaScript
+
 const productosData = <?php echo json_encode($productosMenu); ?>;
 let currentQVProduct = null;
 let currentQVCantidad = 1;
@@ -762,7 +752,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 2. Buscador en Tiempo Real (Keyup Event)
+    // 2. Buscador
     const searchInput = document.getElementById('searchMenu');
     const productCards = document.querySelectorAll('.product-card-col');
 
@@ -797,7 +787,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /**
- * Función para abrir Modal de Vista Rápida e Ingredientes Adicionales
+ * Función Vista Rápida e Ingredientes
  */
 function abrirVistaRapida(id) {
     const prod = productosData.find(p => p.id === id);
@@ -871,7 +861,7 @@ function abrirVistaRapida(id) {
 }
 
 /**
- * Recalcula el precio total del modal sumando extras y multiplicando por la cantidad
+ * Recalcula el precio total 
  */
 function recalcularTotalQV() {
     if (!currentQVProduct) return;
@@ -964,7 +954,7 @@ function agregarDesdeQV() {
     const modalInstance = bootstrap.Modal.getInstance(qvModalEl);
     if (modalInstance) modalInstance.hide();
 
-    // Mostrar Notificación Toast
+    // Mostrar Notificación 
     const toastMsg = document.getElementById('toast-message');
     if (toastMsg) {
         toastMsg.innerHTML = `<strong>${currentQVProduct.nombre}</strong> (x${currentQVCantidad}) agregado al carrito ($${(unitPrice * currentQVCantidad).toLocaleString('es-CL')}).`;
@@ -978,7 +968,7 @@ function agregarDesdeQV() {
 }
 
 /**
- * Función auxiliar para generar un hash simple de cadena
+ 
  */
 function md5Hash(str) {
     let hash = 0;
@@ -990,7 +980,7 @@ function md5Hash(str) {
 }
 
 /**
- * Agregar rápido estándar sin extras
+ * Agregar rápido
  */
 function agregarAlCarrito(id, nombre, precio, imagen) {
     let cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];

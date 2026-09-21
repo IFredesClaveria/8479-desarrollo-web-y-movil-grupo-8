@@ -102,12 +102,12 @@ if (file_exists('includes/navbar.php')) {
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                     <div class="card-header bg-mariachi-dark text-white p-3">
                         <h2 class="h5 font-mariachi text-gold mb-0">
-                            <i class="bi bi-x-circle-fill me-2"></i>¿Necesitas cancelar o anular un pedido existente? (CU7)
+                            <i class="bi bi-x-circle-fill me-2"></i>¿Necesitas cancelar o anular un pedido existente?
                         </h2>
                     </div>
                     <div class="card-body p-4 bg-white">
                         <p class="text-muted small mb-3">
-                            De acuerdo a nuestras políticas de servicio (CU7), puedes solicitar la anulación de tu pedido indicando el número de orden generado y el motivo correspondiente.
+                            De acuerdo a nuestras políticas de servicio, puedes solicitar la anulación de tu pedido indicando el número de orden generado y el motivo correspondiente.
                         </p>
 
                         <form id="formAnulacion" onsubmit="processAnulacion(event)">
@@ -240,7 +240,7 @@ if (file_exists('includes/navbar.php')) {
                             <div class="mb-3">
                                 <label for="clientEmail" class="form-label small fw-bold mb-1">Correo Electrónico *</label>
                                 <input type="email" class="form-control form-control-sm" id="clientEmail" placeholder="cliente@ejemplo.cl" required>
-                                <div class="form-text small">Para el envío de tu boleta digital (CU6 / RF8).</div>
+                                <div class="form-text small">Para el envío de tu boleta digital.</div>
                             </div>
 
                             <!-- Dirección -->

@@ -1,14 +1,12 @@
 <?php
-/**
- * admin-sidebar.php - Menú de Navegación Lateral Reutilizable para Administración
- * Taquería "El Mariachi"
- * Ubicación en el proyecto: Proyecto/includes/admin-sidebar.php
- */
+
+// admin-sidebar.php - Menú de Navegación Lateral Reutilizable para Administración
+
 
 // Detectar automáticamente la página activa usando el nombre de archivo ejecutable
 $currentPage = basename($_SERVER['PHP_SELF']);
 ?>
-<!-- Menú Lateral Nivel Admin (Include Reutilizable) -->
+<!-- Menú Lateral Nivel Admin -->
 <div class="col-lg-3 col-md-4">
     <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 20px;">
         <div class="card-body p-3">

@@ -366,9 +366,9 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCart();
 });
 
-/**
- * Renderiza la tabla con los productos desde localStorage 
- */
+
+ // Renderiza la tabla con los productos desde localStorage 
+
 function renderCart() {
     const cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
     const tbody = document.getElementById('cart-table-body');
@@ -450,9 +450,9 @@ function renderCart() {
     updateSummaryTotals(subtotal);
 }
 
-/**
- * Modifica la cantidad de un producto (+1 / -1)
- */
+
+ // Modifica la cantidad de un producto (+1 / -1)
+
 function changeQuantity(index, delta) {
     let cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
     if (cart[index]) {
@@ -466,9 +466,8 @@ function changeQuantity(index, delta) {
     }
 }
 
-/**
- * Elimina un producto específico del carrito
- */
+// Elimina un producto específico del carrito
+
 function removeItem(index) {
     let cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
     if (cart[index]) {
@@ -479,9 +478,9 @@ function removeItem(index) {
     }
 }
 
-/**
- * Vacía el carrito completo
- */
+
+// Vacía el carrito completo
+
 function confirmClearCart() {
     if (confirm('¿Estás seguro de que deseas vaciar todos los productos del carrito?')) {
         localStorage.removeItem('mariachi_cart');
@@ -490,16 +489,14 @@ function confirmClearCart() {
     }
 }
 
-/**
- * Actualiza los costos de envío según la comuna seleccionada
- */
+// Actualiza los costos de envío según la comuna seleccionada
+
 function updateShippingCost() {
     renderCart();
 }
 
-/**
- * Calcula y actualiza el desglose financiero del resumen
- */
+// Calcula y actualiza el desglose financiero del resumen
+
 function updateSummaryTotals(subtotal) {
     const comunaSelect = document.getElementById('shippingComuna');
     const selectedComuna = comunaSelect ? comunaSelect.value : 'maipu';
@@ -525,10 +522,7 @@ function updateSummaryTotals(subtotal) {
 
     document.getElementById('summary-total').textContent = `$${total.toLocaleString('es-CL')}`;
 }
-
-/**
- * Aplicación de Cupón
- */
+// Aplicación de Cupón
 function applyCoupon() {
     const input = document.getElementById('couponCode');
     const feedback = document.getElementById('couponFeedback');
@@ -555,9 +549,8 @@ function applyCoupon() {
     renderCart();
 }
 
-/**
- * Confirmación del Pedido 
- */
+// Confirmación del Pedido 
+
 function processOrder(e) {
     e.preventDefault();
 
@@ -711,9 +704,8 @@ function closeOrderModal() {
     window.location.href = 'delivery.php';
 }
 
-/**
- * Solicitud de Anulación de Compra 
- */
+// Solicitud de Anulación de Compra 
+
 function processAnulacion(e) {
     e.preventDefault();
 

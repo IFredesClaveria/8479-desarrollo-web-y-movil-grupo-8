@@ -1,18 +1,18 @@
 <?php
-/**
- * admin/ventas.php - Control Global de Pedidos y Ventas
- * Taquería "El Mariachi"
- */
+
+// admin/ventas.php - Control Global de Pedidos y Ventas
+ 
+
 $pageTitle = "Panel de Administración - Control de Pedidos";
 include '../includes/header.php';
 ?>
 
 <div class="container-fluid py-4">
     <div class="row g-4">
-        <!-- Menú Lateral Reutilizable -->
+        <!-- Menú Lateral -->
         <?php include '../includes/admin-sidebar.php'; ?>
 
-        <!-- Contenido Principal: Control de Pedidos -->
+        <!-- Control de Pedidos -->
         <div class="col-lg-9 col-md-8">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>

@@ -1,18 +1,16 @@
 <?php
-/**
- * navbar.php - Barra de navegación superior y Modal de Login
- * Taquería "El Mariachi"
- */
+// navbar.php - Barra de navegación superior y Modal de Login
+
 ?>
 <nav class="navbar navbar-expand-lg navbar-dark bg-mariachi sticky-top shadow-sm">
     <div class="container">
-        <!-- Logo con la fuente temática "El Mariachi" (RanchoCamino) -->
+        <!-- Logo -->
         <a class="navbar-brand logo-mariachi d-flex align-items-center" href="index.php">
             <span class="fs-2 me-2">🌮</span>
             <span class="brand-text">El Mariachi</span>
         </a>
 
-        <!-- Botón Menú Colapsable para Móviles (Responsive Hamburger) -->
+        <!-- Botón Menú Colapsable -->
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMariachi" aria-controls="navbarMariachi" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -40,7 +38,6 @@
                         <i class="bi bi-envelope me-1"></i> Contacto
                     </a>
                 </li>
-                <!-- Carrito posicionado antes del botón de acceso -->
                 <li class="nav-item">
                     <a class="nav-link px-3 position-relative" href="carrito.php">
                         <i class="bi bi-cart3 me-1"></i> Carrito
@@ -57,7 +54,7 @@
                     </a>
                 </li>
                 
-                <!-- Botón de Acceso (Modal de Login CU1) -->
+                <!-- Botón de Acceso -->
                 <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                     <button class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#loginModal">
                         <i class="bi bi-person-circle me-1"></i> Iniciar Sesión
@@ -68,7 +65,7 @@
     </div>
 </nav>
 
-<!-- Modal de Iniciar Sesión (CU1: Acceso por Perfiles) -->
+<!-- Modal de Iniciar Sesión -->
 <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">

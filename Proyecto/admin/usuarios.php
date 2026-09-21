@@ -1,18 +1,18 @@
 <?php
-/**
- * admin/usuarios.php - Gestión de Usuarios y Permisos de Perfil
- * Taquería "El Mariachi"
- */
+
+// admin/usuarios.php - Gestión de Usuarios y Permisos de Perfil
+
+
 $pageTitle = "Panel de Administración - Gestión de Usuarios";
 include '../includes/header.php';
 ?>
 
 <div class="container-fluid py-4">
     <div class="row g-4">
-        <!-- Menú Lateral Reutilizable -->
+        <!-- Menú Lateral -->
         <?php include '../includes/admin-sidebar.php'; ?>
 
-        <!-- Contenido Principal: Gestión de Usuarios -->
+        <!-- Gestión de Usuarios -->
         <div class="col-lg-9 col-md-8">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>

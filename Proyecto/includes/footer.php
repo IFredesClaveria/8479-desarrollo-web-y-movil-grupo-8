@@ -1,8 +1,7 @@
 <?php
-/**
- * footer.php - Pie de página y scripts JavaScript
- * Taquería "El Mariachi"
- */
+
+// footer.php - Pie de página y scripts JavaScript
+
 ?>
 <footer class="footer-mariachi text-white pt-5 pb-3 mt-5">
     <div class="container">
@@ -54,7 +53,7 @@
     </div>
 </footer>
 
-<!-- Bootstrap 5 JS Bundle CDN (incluye Popper) -->
+<!-- Bootstrap 5 JS Bundle CDN -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <!-- Script Principal de Lógica Frontend -->

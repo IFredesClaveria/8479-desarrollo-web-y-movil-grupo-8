@@ -1,8 +1,7 @@
 <?php
-/**
- * contacto.php - Página Institucional: Contacto, Ubicación y Preguntas Frecuentes
- * Taquería "El Mariachi"
- */
+
+// contacto.php - Página Institucional: Contacto, Ubicación y Preguntas Frecuentes
+
 $pageTitle = "Contacto & Ubicación";
 include 'includes/header.php';
 include 'includes/navbar.php';
@@ -22,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 
 <div class="container py-5">
-    <!-- Encabezado de la Sección -->
+    <!-- Encabezado -->
     <div class="text-center mb-5">
         <h1 class="display-5 font-mariachi text-mariachi mb-2">
             <i class="bi bi-envelope-heart me-2"></i>Contacto & Ubicación
@@ -163,7 +162,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
 
-    <!-- Preguntas Frecuentes (FAQ Accordion Bootstrap 5) -->
+    <!-- Preguntas Frecuentes -->
     <div class="row mt-5">
         <div class="col-12 text-center mb-4">
             <h2 class="display-6 font-mariachi text-mariachi">Preguntas Frecuentes (FAQ)</h2>

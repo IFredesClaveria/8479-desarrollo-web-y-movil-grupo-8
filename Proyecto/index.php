@@ -1,5 +1,6 @@
 <?php
-// * index.php - Página Principal (Landing Page)
+
+// index.php - Página Principal (Landing Page)
 
 $pageTitle = "Inicio";
 include 'includes/header.php';

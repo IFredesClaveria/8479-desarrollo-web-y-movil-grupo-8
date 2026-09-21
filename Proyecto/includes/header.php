@@ -1,5 +1,7 @@
 <?php
+
 // header.php - Encabezado principal y recursos estáticos
+
 ?>
 
 <!DOCTYPE html>

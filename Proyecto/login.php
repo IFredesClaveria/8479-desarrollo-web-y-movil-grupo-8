@@ -1,4 +1,5 @@
 <?php
+
 // login.php - Autenticación de Usuarios y Registro de Clientes
 
 $pageTitle = "Acceso y Registro";
@@ -79,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             <?php endif; ?>
 
-            <!-- Tarjeta Principal con Pestañas Navegables -->
+            <!-- Tarjeta Principal -->
             <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
                 <div class="card-header bg-mariachi p-0 border-0">
                     <ul class="nav nav-tabs nav-justified border-0" id="authTabs" role="tablist">
@@ -101,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="card-body p-4 p-md-5 bg-white">
                     <div class="tab-content" id="authTabsContent">
 
-                        <!-- PESTAÑA 1: INICIAR SESIÓN (CU1: Acceso por Perfiles) -->
+                        <!-- PESTAÑA 1: INICIAR SESIÓN -->
                         <div class="tab-pane fade <?php echo ($action === 'login') ? 'show active' : ''; ?>" id="login-pane" role="tabpanel" aria-labelledby="login-tab">
                             <form action="login.php?action=login" method="POST" id="formLoginMain">
                                 <input type="hidden" name="tipo_form" value="login">
@@ -144,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </form>
                         </div>
 
-                        <!-- PESTAÑA 2: REGISTRO DE CLIENTE (CU3) -->
+                        <!-- PESTAÑA 2: REGISTRO DE CLIENTE -->
                         <div class="tab-pane fade <?php echo ($action === 'register') ? 'show active' : ''; ?>" id="register-pane" role="tabpanel" aria-labelledby="register-tab">
                             <form action="login.php?action=register" method="POST" id="formRegistroMain">
                                 <input type="hidden" name="tipo_form" value="registro">

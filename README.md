@@ -13,7 +13,6 @@ Bienvenido al repositorio oficial del proyecto **Taquería "El Mariachi"**, desa
 - [Características Principales](#-características-principales)
 - [Tecnologías Utilizadas](#-tecnologías-utilizadas)
 - [Estructura del Proyecto](#-estructura-del-proyecto)
-- [Casos de Uso Implementados](#-casos-de-uso-implementados)
 - [Requisitos e Instalación](#-requisitos-e-instalación)
 - [Paleta de Colores e Identidad Visual](#-paleta-de-colores-e-identidad-visual)
 - [Créditos y Evaluación](#-créditos-y-evaluación)

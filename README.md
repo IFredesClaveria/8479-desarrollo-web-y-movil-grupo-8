@@ -2,7 +2,7 @@
 
 Bienvenido a la documentación de arquitectura e implementación backend del proyecto **Taquería "El Mariachi"**, desarrollado para la **Evaluación 2** de la asignatura **Desarrollo Web y Móvil (2026)**.
 
-Este documento consolida la primera fase del backend (Módulos 1, 2 y 3), conectando las pantallas maquetadas en el frontend con una arquitectura distribuida de **4 microservicios privados independientes** (`clients`, `inventory`, `orders` y `payments`), sus contratos JSON, diagramas UML de dominio y esquemas de persistencia real.
+Este documento consolida la primera fase del backend (Módulos 1, 2 y 3), conectando las pantallas maquetadas en el frontend con una arquitectura distribuida de **4 microservicios privados independientes** (`clients`, `inventory`, `orders` y `payments`), sus contratos JSON actualizados, diagramas UML de dominio y esquemas de persistencia real.
 
 ---
 
@@ -20,7 +20,7 @@ Este documento consolida la primera fase del backend (Módulos 1, 2 y 3), conect
 ```text
 backend/
 ├── microservices/
-│   ├── clients/                # Subsistema de Gestión de Clientes y Autenticación
+│   ├── clients/                # Subsistema de Gestión de Clientes, Usuarios y Autenticación
 │   │   ├── main.py
 │   │   └── models.py
 │   ├── inventory/              # Subsistema de Catálogo del Menú y Stock
@@ -43,39 +43,40 @@ backend/
 
 | ID Servicio | Requisito / CU | Pantalla Origen | Propósito del Servicio | Verbo y Ruta HTTP | Parámetros / Body | Respuesta Exitosa | Errores Posibles | Clasificación Datos | Acceso |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **SVC-CLI-01** | CU1 (RF12) | `login.php` | Autenticar usuario y emitir sesión | `POST /api/v1/clients/login` | Body: `email`, `password`, `perfil` | `200 OK` <br> `{ token, client_id, rol }` | `400 Bad Request`<br>`401 Unauthorized` | Restringido (Credenciales) | Anónimo |
-| **SVC-CLI-02** | CU3 (RF5, RF6) | `login.php?action=register` | Registrar nuevo cliente | `POST /api/v1/clients/register` | Body: `rut`, `nombre`, `email`, `telefono`, `direccion`, `password` | `201 Created` <br> `{ client_id, status }` | `400 Bad Request`<br>`409 Conflict (RUT/Email)` | Restringido (PII) | Anónimo |
-| **SVC-CLI-03** | CU1 / General | `index.php` / Header | Consultar perfil del cliente | `GET /api/v1/clients/profile` | Header: `Authorization: Bearer <token>` | `200 OK` <br> Objeto Cliente | `401 Unauthorized`<br>`404 Not Found` | Restringido (PII) | Autenticado |
-| **SVC-CLI-04** | CU2 (RF10) | `admin/usuarios.php` | Listar usuarios registrados | `GET /api/v1/clients` | Query: `page`, `limit`, `rol` | `200 OK` <br> Array de Clientes | `401 Unauthorized`<br>`403 Forbidden` | Restringido (PII) | Admin |
-| **SVC-CLI-05** | CU2 (RF10) | `admin/usuarios.php` | Modificar rol / permisos de usuario | `PUT /api/v1/clients/{id}/role` | Path: `id`<br>Body: `rol`, `estado` | `200 OK` <br> `{ id, rol, updated_at }` | `400 Bad Request`<br>`403 Forbidden`<br>`404 Not Found` | Restringido | Admin |
+| **SVC-CLI-01** | CU1 (RF12) | `login.php` | Autenticar usuario y emitir sesión JWT | `POST /api/v1/clients/login` | Body: `email`, `password` | `200 OK` <br> `{ access_token, client_id, rol }` | `400 Bad Request`<br>`401 Unauthorized` | Restringido (Credenciales) | Anónimo |
+| **SVC-CLI-02** | CU3 (RF5, RF6) | `login.php?action=register` | Registro público de nuevo cliente | `POST /api/v1/clients/register` | Body: `rut`, `nombre`, `email`, `telefono`, `comuna`, `direccion`, `password` | `201 Created` <br> `{ client_id, status }` | `400 Bad Request`<br>`409 Conflict (RUT/Email)` | Restringido (PII) | Anónimo |
+| **SVC-CLI-03** | CU1 / General | `perfil.php` / Header | Consultar perfil de usuario activo | `GET /api/v1/clients/profile` | Header: `Authorization: Bearer <token>` | `200 OK` <br> Objeto Cliente | `401 Unauthorized`<br>`404 Not Found` | Restringido (PII) | Autenticado |
+| **SVC-CLI-04** | CU2 (RF10) | `admin/usuarios.php` | Listar usuarios y perfiles registrados | `GET /api/v1/clients` | Query: `page`, `limit`, `rol` | `200 OK` <br> Array de Clientes | `401 Unauthorized`<br>`403 Forbidden` | Restringido (PII) | Admin |
+| **SVC-CLI-05** | CU2 (RF10) | `admin/usuarios.php` | Modificar perfil / rol / estado de usuario | `PUT /api/v1/clients/{id}/role` | Path: `id`<br>Body: `rol`, `estado` | `200 OK` <br> `{ id, rol, estado, updated_at }` | `400 Bad Request`<br>`403 Forbidden`<br>`404 Not Found` | Restringido | Admin |
+| **SVC-CLI-06** | CU2 (RF10) | `admin/usuarios.php` | Alta de usuario con perfil administrativo | `POST /api/v1/clients/admin-create` | Body: `rut`, `nombre`, `email`, `telefono`, `rol`, `password` | `201 Created` <br> `{ id, rol, created_at }` | `400 Bad Request`<br>`403 Forbidden`<br>`409 Conflict` | Restringido (PII) | Admin |
+| **SVC-CLI-07** | CU2 (RF10) | `admin/usuarios.php` | Dar de baja / desactivar usuario | `DELETE /api/v1/clients/{id}` | Path: `id` | `200 OK` <br> `{ message, id, status }` | `403 Forbidden`<br>`404 Not Found` | Restringido | Admin |
 | **SVC-INV-01** | CU4 (RF7) | `delivery.php` | Consultar catálogo del menú | `GET /api/v1/inventory/products` | Query: `category`, `available_only` | `200 OK` <br> Array de Productos | `400 Bad Request` | Público | Anónimo |
 | **SVC-INV-02** | CU4 (RF7) | `delivery.php` (Modal) | Detalle de un platillo por ID | `GET /api/v1/inventory/products/{id}` | Path: `id` | `200 OK` <br> Objeto Producto | `400 Bad Request`<br>`404 Not Found` | Público | Anónimo |
 | **SVC-INV-03** | CU4 (RF7) | `admin/productos.php` | Crear producto en el menú | `POST /api/v1/inventory/products` | Body: `nombre`, `categoria`, `precio`, `stock`, `descripcion`, `imagen_url` | `201 Created` <br> Producto Creado | `400 Bad Request`<br>`401 Unauthorized`<br>`403 Forbidden` | Público | Admin |
 | **SVC-INV-04** | CU4 (RF7) | `admin/productos.php` | Actualizar precio / stock / disponibilidad | `PUT /api/v1/inventory/products/{id}` | Path: `id`<br>Body: Campos a modificar | `200 OK` <br> Producto Actualizado | `400 Bad Request`<br>`403 Forbidden`<br>`404 Not Found` | Público | Admin |
-| **SVC-INV-05** | CU4 (RF7) | `admin/productos.php` | Deshabilitar producto del menú | `DELETE /api/v1/inventory/products/{id}` | Path: `id` | `200 OK` <br> `{ message, id, status }` | `403 Forbidden`<br>`404 Not Found` | Público | Admin |
+| **SVC-INV-05** | CU4 (RF7) | `admin/productos.php` | Deshabilitar / eliminar platillo del menú | `DELETE /api/v1/inventory/products/{id}` | Path: `id` | `200 OK` <br> `{ message, id, status }` | `403 Forbidden`<br>`404 Not Found` | Público | Admin |
 | **SVC-ORD-01** | CU5 (RF8) | `carrito.php` | Crear pedido y reservar stock | `POST /api/v1/orders` | Body: `client_id`, `direccion_despacho`, `items` | `201 Created` <br> Objeto Pedido | `400 Bad Request`<br>`401 Unauthorized`<br>`409 Stock Insuficiente` | Personal | Autenticado |
-| **SVC-ORD-02** | CU5 / General | `delivery.php` | Consultar estado de pedido | `GET /api/v1/orders/{id}` | Path: `id` | `200 OK` <br> Detalle Pedido | `401 Unauthorized`<br>`404 Not Found` | Personal | Autenticado |
+| **SVC-ORD-02** | CU5 / General | `perfil.php` / `delivery.php` | Consultar estado de pedido / historial | `GET /api/v1/orders/{id}` | Path: `id` | `200 OK` <br> Detalle Pedido | `401 Unauthorized`<br>`404 Not Found` | Personal | Autenticado |
 | **SVC-ORD-03** | CU2 (RF10) | `admin/ventas.php` | Control global de pedidos | `GET /api/v1/orders` | Query: `status`, `page`, `limit` | `200 OK` <br> Array de Pedidos | `401 Unauthorized`<br>`403 Forbidden` | Restringido | Admin / Despacho |
-| **SVC-ORD-04** | CU2 (RF10) | `admin/ventas.php` | Actualizar estado de despacho | `PUT /api/v1/orders/{id}/status` | Path: `id`<br>Body: `estado` | `200 OK` <br> Objeto Actualizado | `400 Bad Request`<br>`403 Forbidden`<br>`404 Not Found` | Restringido | Admin / Despacho |
+| **SVC-ORD-04** | CU2 / CU7 | `admin/ventas.php` / `carrito.php` | Actualizar estado de despacho / Anulación | `PUT /api/v1/orders/{id}/status` | Path: `id`<br>Body: `estado`, `motivo_anulacion` | `200 OK` <br> Objeto Actualizado | `400 Bad Request`<br>`403 Forbidden`<br>`404 Not Found` | Restringido | Admin / Despacho / Cliente |
 | **SVC-PAY-01** | CU6 (RF9) | `carrito.php` | Procesar pago (WebPay/Efectivo) | `POST /api/v1/payments` | Body: `order_id`, `monto`, `medio_pago` | `201 Created` <br> Comprobante Pago | `400 Bad Request`<br>`402 Payment Required` | Restringido | Autenticado |
 | **SVC-PAY-02** | CU6 (RF9) | `admin/ventas.php` | Ver comprobante de pago por pedido | `GET /api/v1/payments/order/{order_id}` | Path: `order_id` | `200 OK` <br> Transacción de Pago | `404 Not Found` | Restringido | Autenticado |
 
 ---
 
-### 1.2 Especificación de Contratos JSON de los 16 Servicios
+### 1.2 Especificación de Contratos JSON Completo
 
 #### 🔑 Microservicio `clients`
 
 ##### **`SVC-CLI-01`: POST `/api/v1/clients/login`**
 ```json
-// Request Payload
+// Request Payload (Sin selección manual de perfil)
 {
   "email": "juan.perez@email.com",
-  "password": "Password123!",
-  "perfil": "cliente"
+  "password": "Password123!"
 }
 
-// Response Body (200 OK)
+// Response Body (200 OK - El backend retorna el rol validado)
 {
   "status": "success",
   "message": "Autenticación exitosa",
@@ -92,13 +93,14 @@ backend/
 
 ##### **`SVC-CLI-02`: POST `/api/v1/clients/register`**
 ```json
-// Request Payload
+// Request Payload (Público - Asigna rol "cliente" por defecto)
 {
   "rut": "18.452.109-2",
   "nombre": "Juan Pérez",
   "email": "juan.perez@email.com",
   "telefono": "+56912345678",
-  "direccion": "Av. México #1910, Providencia",
+  "comuna": "Providencia",
+  "direccion": "Av. México #1910, Dpto 402",
   "password": "Password123!"
 }
 
@@ -111,6 +113,7 @@ backend/
     "rut": "18.452.109-2",
     "nombre": "Juan Pérez",
     "email": "juan.perez@email.com",
+    "rol": "cliente",
     "created_at": "2026-11-06T10:00:00Z"
   }
 }
@@ -118,8 +121,7 @@ backend/
 
 ##### **`SVC-CLI-03`: GET `/api/v1/clients/profile`**
 ```json
-// Request Headers
-// Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+// Header: Authorization: Bearer <access_token>
 
 // Response Body (200 OK)
 {
@@ -130,36 +132,32 @@ backend/
     "nombre": "Juan Pérez",
     "email": "juan.perez@email.com",
     "telefono": "+56912345678",
-    "direccion": "Av. México #1910, Providencia",
-    "rol": "cliente"
+    "comuna": "Providencia",
+    "direccion": "Av. México #1910, Dpto 402",
+    "rol": "cliente",
+    "created_at": "2026-11-06T10:00:00Z"
   }
 }
 ```
 
-##### **`SVC-CLI-04`: GET `/api/v1/clients?page=1&limit=10&rol=cliente`**
+##### **`SVC-CLI-04`: GET `/api/v1/clients?page=1&limit=10`**
 ```json
-// Response Body (200 OK)
+// Response Body (200 OK - Exclusivo Admin)
 {
   "status": "success",
-  "page": 1,
-  "limit": 10,
-  "total_records": 1,
+  "total_users": 4,
   "data": [
-    {
-      "client_id": "CLI-1042",
-      "rut": "18.452.109-2",
-      "nombre": "Juan Pérez",
-      "email": "juan.perez@email.com",
-      "rol": "cliente",
-      "estado": "activo"
-    }
+    { "id": "CLI-1042", "nombre": "Juan Pérez", "rut": "18.452.109-2", "email": "juan.perez@email.com", "rol": "cliente", "estado": "activo" },
+    { "id": "USR-2001", "nombre": "Camila Soto", "rut": "19.123.456-7", "email": "c.soto@elmariachi.cl", "rol": "cajero", "estado": "activo" },
+    { "id": "USR-3002", "nombre": "Rodrigo Morales", "rut": "16.890.123-K", "email": "r.morales@elmariachi.cl", "rol": "despacho", "estado": "activo" },
+    { "id": "ADM-0001", "nombre": "Admin General", "rut": "15.678.901-4", "email": "admin@elmariachi.cl", "rol": "admin", "estado": "activo" }
   ]
 }
 ```
 
-##### **`SVC-CLI-05`: PUT `/api/v1/clients/CLI-1042/role`**
+##### **`SVC-CLI-05`: PUT `/api/v1/clients/USR-2001/role`**
 ```json
-// Request Payload
+// Request Payload (Modificación de Perfil/Estado por Admin)
 {
   "rol": "cajero",
   "estado": "activo"
@@ -168,11 +166,54 @@ backend/
 // Response Body (200 OK)
 {
   "status": "success",
-  "message": "Rol de usuario actualizado correctamente",
+  "message": "Perfil de usuario actualizado correctamente",
   "data": {
-    "client_id": "CLI-1042",
-    "rol_nuevo": "cajero",
-    "updated_at": "2026-11-06T10:15:00Z"
+    "user_id": "USR-2001",
+    "rol": "cajero",
+    "estado": "activo",
+    "updated_at": "2026-11-06T11:20:00Z"
+  }
+}
+```
+
+##### **`SVC-CLI-06`: POST `/api/v1/clients/admin-create`**
+```json
+// Request Payload (Creación de Usuario Administrativo por Admin)
+{
+  "rut": "17.890.123-4",
+  "nombre": "Carlos Mendoza",
+  "email": "carlos.mendoza@elmariachi.cl",
+  "telefono": "+56987654321",
+  "rol": "cajero",
+  "password": "Password123!"
+}
+
+// Response Body (201 Created)
+{
+  "status": "success",
+  "message": "Usuario administrativo creado exitosamente",
+  "data": {
+    "user_id": "USR-2005",
+    "rut": "17.890.123-4",
+    "nombre": "Carlos Mendoza",
+    "email": "carlos.mendoza@elmariachi.cl",
+    "rol": "cajero",
+    "estado": "activo",
+    "created_at": "2026-11-06T11:30:00Z"
+  }
+}
+```
+
+##### **`SVC-CLI-07`: DELETE `/api/v1/clients/USR-2001`**
+```json
+// Response Body (200 OK - Desactivación lógica)
+{
+  "status": "success",
+  "message": "Usuario desactivado del sistema correctamente",
+  "data": {
+    "user_id": "USR-2001",
+    "status": "inactivo",
+    "deactivated_at": "2026-11-06T11:35:00Z"
   }
 }
 ```
@@ -212,7 +253,7 @@ backend/
 
 ##### **`SVC-INV-02`: GET `/api/v1/inventory/products/PROD-001`**
 ```json
-// Response Body (200 OK)
+// Response Body (200 OK - Modal Vista Rápida)
 {
   "status": "success",
   "data": {
@@ -222,7 +263,7 @@ backend/
     "precio": 5990,
     "stock": 45,
     "disponible": true,
-    "descripcion": "Tortilla de maíz casera, carne de cerdo marinada al achiote, piña asada, cilantro y cebolla.",
+    "descripcion": "3 tacos tradicionales en tortilla de maíz, carne adobada de cerdo, piña asada, cilantro y cebolla picada.",
     "imagen_url": "assets/img/tacos_pastor.jpg"
   }
 }
@@ -230,38 +271,39 @@ backend/
 
 ##### **`SVC-INV-03`: POST `/api/v1/inventory/products`**
 ```json
-// Request Payload
+// Request Payload (Creación de Producto en Mantenedor)
 {
-  "nombre": "Burrito Supreme",
-  "categoria": "Burritos",
-  "precio": 6990,
-  "stock": 50,
-  "descripcion": "Tortilla gigante de trigo con carne asada, frijoles refritos y queso cheddar.",
-  "imagen_url": "assets/img/burrito_supreme.jpg"
+  "nombre": "Tacos de Birria",
+  "categoria": "Tacos",
+  "precio": 6490,
+  "stock": 30,
+  "descripcion": "3 tacos con carne de res deshebrada en su jugo, queso Oaxaca y caldo para sumergir (consomé).",
+  "imagen_url": "assets/img/tacos_birria.jpg"
 }
 
 // Response Body (201 Created)
 {
   "status": "success",
-  "message": "Producto agregado exitosamente al catálogo",
+  "message": "Producto creado e incorporado al menú exitosamente",
   "data": {
-    "id": "PROD-003",
-    "nombre": "Burrito Supreme",
-    "categoria": "Burritos",
-    "precio": 6990,
-    "stock": 50,
+    "id": "PROD-002",
+    "nombre": "Tacos de Birria",
+    "categoria": "Tacos",
+    "precio": 6490,
+    "stock": 30,
     "disponible": true,
-    "created_at": "2026-11-06T10:20:00Z"
+    "created_at": "2026-11-06T12:00:00Z"
   }
 }
 ```
 
 ##### **`SVC-INV-04`: PUT `/api/v1/inventory/products/PROD-001`**
 ```json
-// Request Payload
+// Request Payload (Edición de Precio / Stock / Estado)
 {
   "precio": 6290,
-  "stock": 60
+  "stock": 50,
+  "disponible": true
 }
 
 // Response Body (200 OK)
@@ -271,22 +313,23 @@ backend/
   "data": {
     "id": "PROD-001",
     "precio": 6290,
-    "stock": 60,
-    "updated_at": "2026-11-06T11:00:00Z"
+    "stock": 50,
+    "disponible": true,
+    "updated_at": "2026-11-06T12:10:00Z"
   }
 }
 ```
 
 ##### **`SVC-INV-05`: DELETE `/api/v1/inventory/products/PROD-003`**
 ```json
-// Response Body (200 OK)
+// Response Body (200 OK - Desactivación de Producto)
 {
   "status": "success",
-  "message": "Producto desactivado del menú",
+  "message": "Producto deshabilitado del menú de delivery",
   "data": {
     "id": "PROD-003",
     "disponible": false,
-    "deleted_at": "2026-11-06T11:05:00Z"
+    "disabled_at": "2026-11-06T12:15:00Z"
   }
 }
 ```
@@ -297,7 +340,7 @@ backend/
 
 ##### **`SVC-ORD-01`: POST `/api/v1/orders`**
 ```json
-// Request Payload
+// Request Payload (Checkout en carrito.php)
 {
   "client_id": "CLI-1042",
   "direccion_despacho": "Av. México #1910, Providencia",
@@ -310,7 +353,7 @@ backend/
 // Response Body (201 Created)
 {
   "status": "success",
-  "message": "Pedido registrado exitosamente",
+  "message": "Pedido registrado exitosamente y stock reservado",
   "data": {
     "order_id": "MAR-1042",
     "client_id": "CLI-1042",
@@ -323,7 +366,7 @@ backend/
 
 ##### **`SVC-ORD-02`: GET `/api/v1/orders/MAR-1042`**
 ```json
-// Response Body (200 OK)
+// Response Body (200 OK - Consulta de Pedido en perfil.php / delivery.php)
 {
   "status": "success",
   "data": {
@@ -334,36 +377,30 @@ backend/
     "estado": "en_preparacion",
     "created_at": "2026-11-06T14:15:00Z",
     "items": [
-      { "product_id": "PROD-001", "cantidad": 2, "precio_unitario": 5990, "subtotal": 11980 },
-      { "product_id": "PROD-002", "cantidad": 1, "precio_unitario": 6490, "subtotal": 6490 }
+      { "product_id": "PROD-001", "nombre": "Tacos al Pastor", "cantidad": 2, "precio_unitario": 5990 },
+      { "product_id": "PROD-002", "nombre": "Tacos de Birria", "cantidad": 1, "precio_unitario": 6490 }
     ]
   }
 }
 ```
 
-##### **`SVC-ORD-03`: GET `/api/v1/orders?status=en_preparacion&page=1&limit=10`**
+##### **`SVC-ORD-03`: GET `/api/v1/orders?status=todos`**
 ```json
-// Response Body (200 OK)
+// Response Body (200 OK - Control Global en admin/ventas.php)
 {
   "status": "success",
-  "page": 1,
-  "limit": 10,
-  "total_records": 1,
+  "total_orders": 3,
   "data": [
-    {
-      "order_id": "MAR-1042",
-      "client_id": "CLI-1042",
-      "total": 18470,
-      "estado": "en_preparacion",
-      "created_at": "2026-11-06T14:15:00Z"
-    }
+    { "order_id": "MAR-1042", "cliente": "Juan Pérez", "total": 18470, "estado": "en_preparacion", "fecha": "2026-11-06T14:15:00Z" },
+    { "order_id": "MAR-1041", "cliente": "Camila Soto", "total": 12480, "estado": "en_camino", "fecha": "2026-11-06T13:40:00Z" },
+    { "order_id": "MAR-1040", "cliente": "Rodrigo Morales", "total": 24990, "estado": "entregado", "fecha": "2026-11-06T12:10:00Z" }
   ]
 }
 ```
 
 ##### **`SVC-ORD-04`: PUT `/api/v1/orders/MAR-1042/status`**
 ```json
-// Request Payload
+// Request Payload (Actualización de Despacho en admin/ventas.php o Anulación CU7)
 {
   "estado": "en_camino"
 }
@@ -374,8 +411,7 @@ backend/
   "message": "Estado del pedido actualizado a en_camino",
   "data": {
     "order_id": "MAR-1042",
-    "estado_anterior": "en_preparacion",
-    "estado_nuevo": "en_camino",
+    "estado": "en_camino",
     "updated_at": "2026-11-06T14:30:00Z"
   }
 }
@@ -387,7 +423,7 @@ backend/
 
 ##### **`SVC-PAY-01`: POST `/api/v1/payments`**
 ```json
-// Request Payload
+// Request Payload (Procesar Pago en carrito.php)
 {
   "order_id": "MAR-1042",
   "monto": 18470,
@@ -411,7 +447,7 @@ backend/
 
 ##### **`SVC-PAY-02`: GET `/api/v1/payments/order/MAR-1042`**
 ```json
-// Response Body (200 OK)
+// Response Body (200 OK - Comprobante de Pago en admin/ventas.php)
 {
   "status": "success",
   "data": {
@@ -441,16 +477,11 @@ classDiagram
         +String nombre
         +String email
         +String telefono
+        +String comuna
+        +String direccion
         +String passwordHash
         +Rol rol
-    }
-
-    class Direccion {
-        +String id
-        +String calle
-        +String numero
-        +String comuna
-        +String ciudad
+        +EstadoCuenta estado
     }
 
     class Categoria {
@@ -465,6 +496,7 @@ classDiagram
         +Double precio
         +Int stock
         +Boolean disponible
+        +String descripcion
         +String imagenUrl
     }
 
@@ -473,6 +505,8 @@ classDiagram
         +DateTime fechaHora
         +EstadoPedido estado
         +Double total
+        +String direccionDespacho
+        +String motivoAnulacion
     }
 
     class DetallePedido {
@@ -492,11 +526,13 @@ classDiagram
 
     class ClientsService {
         <<service>>
-        +login(email, password, perfil)
-        +register(rut, nombre, email, telefono, direccion, password)
+        +login(email, password)
+        +register(rut, nombre, email, telefono, comuna, direccion, password)
         +getProfile(token)
         +listUsers(page, limit, rol)
         +updateUserRole(id, rol, estado)
+        +adminCreateUser(rut, nombre, email, telefono, rol, password)
+        +deactivateUser(id)
     }
 
     class InventoryService {
@@ -510,10 +546,10 @@ classDiagram
 
     class OrdersService {
         <<service>>
-        +createOrder(clientId, items, direccionId)
+        +createOrder(clientId, items, direccionDespacho)
         +getOrderById(id)
         +listOrders(status, page, limit)
-        +updateOrderStatus(id, nuevoEstado)
+        +updateOrderStatus(id, nuevoEstado, motivoAnulacion)
     }
 
     class PaymentsService {
@@ -522,7 +558,6 @@ classDiagram
         +getPaymentByOrderId(orderId)
     }
 
-    Cliente "1" -- "0..*" Direccion : posee
     Cliente "1" -- "0..*" Pedido : realiza
     Pedido "1" -- "1..*" DetallePedido : contiene
     Producto "1" -- "0..*" DetallePedido : es_referenciado_en
@@ -543,12 +578,11 @@ classDiagram
 
 | Clase Origen | Clase Destino | Multiplicidad | Regla de Negocio / Justificación |
 | :--- | :--- | :--- | :--- |
-| **Cliente** | **Dirección** | `1` a `0..*` | Todo registro de dirección pertenece obligatoriamente a `1` cliente. Un cliente nuevo puede tener `0` direcciones guardadas o registrar `*` direcciones de despacho. |
-| **Cliente** | **Pedido** | `1` a `0..*` | Cada pedido es realizado por exactamente `1` cliente identificado. Un cliente puede tener `0` pedidos históricos o haber realizado `*` compras. |
-| **Pedido** | **DetallePedido** | `1` a `1..*` | Un pedido verificado contiene obligatoriamente `1..*` ítems de consumo (no existen pedidos vacíos). Cada detalle pertenece a `1` solo pedido. |
-| **Producto** | **DetallePedido** | `1` a `0..*` | Cada línea de detalle hace referencia a `1` producto del catálogo. Un producto puede aparecer en `0` detalles (si es nuevo) o en `*` pedidos históricos. |
-| **Categoría** | **Producto** | `1` a `0..*` | Una categoría (ej: *Tacos, Bebidas*) agrupa `0..*` productos. Todo producto pertenece obligatoriamente a `1` categoría base. |
-| **Pedido** | **Pago** | `1` a `0..1` | Un pedido recién creado tiene `0` pagos (estado pendiente); al procesarse la transacción se asocia exactamente `1` pago. Un pago responde a `1` solo pedido. |
+| **Cliente** | **Pedido** | `1` a `0..*` | Cada pedido es realizado por exactamente `1` cliente autenticado. Un cliente nuevo posee `0` pedidos históricos o `*` compras registradas. |
+| **Pedido** | **DetallePedido** | `1` a `1..*` | Un pedido verificado contiene obligatoriamente `1..*` ítems consumibles (no existen pedidos vacíos). Cada línea pertenece a `1` solo pedido. |
+| **Producto** | **DetallePedido** | `1` a `0..*` | Cada línea de detalle hace referencia a `1` producto del catálogo. Un producto puede aparecer en `0` pedidos (si es nuevo) o en `*` transacciones históricas. |
+| **Categoría** | **Producto** | `1` a `0..*` | Una categoría (ej: *Tacos, Burritos, Bebidas*) agrupa `0..*` productos. Todo producto pertenece a `1` categoría base. |
+| **Pedido** | **Pago** | `1` a `0..1` | Un pedido recién creado tiene `0` pagos (estado pendiente); al procesar la transacción se asocia exactamente `1` pago. Un pago responde a `1` solo pedido. |
 
 ---
 
@@ -566,10 +600,26 @@ class ClientBase(BaseModel):
     nombre: str
     email: EmailStr
     telefono: str
+    comuna: str
     direccion: str
     rol: str = "cliente"
+    estado: str = "activo"
 
-class ClientCreate(ClientBase):
+class ClientRegister(BaseModel):
+    rut: str
+    nombre: str
+    email: EmailStr
+    telefono: str
+    comuna: str
+    direccion: str
+    password: str
+
+class AdminCreateUser(BaseModel):
+    rut: str
+    nombre: str
+    email: EmailStr
+    telefono: Optional[str] = None
+    rol: str  # cliente, cajero, despacho, admin
     password: str
 
 class ClientOut(ClientBase):
@@ -579,7 +629,10 @@ class ClientOut(ClientBase):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
-    perfil: str = "cliente"
+
+class UpdateUserRole(BaseModel):
+    rol: str
+    estado: str
 ```
 
 #### 2. Microservicio `inventory` (`microservices/inventory/models.py`)
@@ -598,6 +651,11 @@ class ProductBase(BaseModel):
 class ProductCreate(ProductBase):
     pass
 
+class ProductUpdate(BaseModel):
+    precio: Optional[float] = None
+    stock: Optional[int] = None
+    disponible: Optional[bool] = None
+
 class ProductOut(ProductBase):
     id: str
     disponible: bool = True
@@ -606,7 +664,7 @@ class ProductOut(ProductBase):
 #### 3. Microservicio `orders` (`microservices/orders/models.py`)
 ```python
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 
 class OrderItem(BaseModel):
     product_id: str
@@ -617,6 +675,10 @@ class OrderCreate(BaseModel):
     client_id: str
     direccion_despacho: str
     items: List[OrderItem]
+
+class OrderStatusUpdate(BaseModel):
+    estado: str  # en_preparacion, en_camino, entregado, cancelado
+    motivo_anulacion: Optional[str] = None
 
 class OrderOut(BaseModel):
     id: str
@@ -668,5 +730,3 @@ uvicorn main:app --reload --port 8004
 
 👥 **Asignatura:** Desarrollo Web y Móvil (2026)  
 🌮 **Proyecto:** Taquería "El Mariachi" - Backend Evaluación 2
-
-

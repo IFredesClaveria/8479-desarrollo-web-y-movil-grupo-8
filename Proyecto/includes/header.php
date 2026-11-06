@@ -1,9 +1,12 @@
 <?php
+/**
+ * header.php - Encabezado principal y recursos estáticos
+ * Taquería "El Mariachi"
+ */
 
-// header.php - Encabezado principal y recursos estáticos
-
+// Detectar dinámicamente si la página se encuentra dentro del subdirectorio admin/
+$basePath = (strpos($_SERVER['PHP_SELF'], '/admin/') !== false) ? '../' : '';
 ?>
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -17,12 +20,13 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     
-    <!-- Fuentes de Google Rancho -->
+    <!-- Fuentes de Google para estilo mexicano / Rancho -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Rancho&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     
-    <!-- Estilos Personalizados -->
-    <link rel="stylesheet" href="assets/css/styles.css">
+    <!-- Estilos Personalizados de la Taquería (Ruta Dinámica) -->
+    <link rel="stylesheet" href="<?php echo $basePath; ?>assets/css/styles.css">
 </head>
 <body>
+

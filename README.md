@@ -533,11 +533,15 @@ classDiagram
         +DateTime fecha
     }
 
-    class ClientsService {
+    class ClientAccountService {
         <<service>>
         +login(email, password)
         +registerClient(rut, nombre, email, telefono, comuna, direccion, password)
         +getUserProfile(token)
+    }
+
+    class AdminUserManagementService {
+        <<service>>
         +listUsers(page, limit, rol)
         +updateUserRole(id, rol, estado)
         +adminCreateUser(rut, nombre, email, telefono, rol, password)
@@ -574,8 +578,8 @@ classDiagram
     Categoria "1" -- "0..*" Producto : agrupa
     Pedido "1" -- "0..1" Pago : registra
 
-    ClientsService ..> Usuario : gestiona
-    ClientsService ..> Cliente : registra
+    ClientAccountService ..> Cliente : usa / registra
+    AdminUserManagementService ..> Usuario : gestiona
     InventoryService ..> Producto : usa
     InventoryService ..> Categoria : usa
     OrdersService ..> Pedido : usa
@@ -759,4 +763,3 @@ uvicorn main:app --reload --port 8004
 
 👥 **Asignatura:** Desarrollo Web y Móvil (2026)  
 🌮 **Proyecto:** Taquería "El Mariachi" - Backend Evaluación 2
-

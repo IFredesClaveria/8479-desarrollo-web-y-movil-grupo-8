@@ -1,8 +1,8 @@
 # 🌮 Taquería "El Mariachi" - Arquitectura Backend & Microservicios (Evaluación 2)
 
-Bienvenido a la documentación de arquitectura e implementación backend del proyecto **Taquería "El Mariachi"**, desarrollado para la **Evaluación 2** de la asignatura **Desarrollo Web & Móvil (2026)**.
+Bienvenido a la documentación de arquitectura e implementación backend del proyecto **Taquería "El Mariachi"**, desarrollado para la **Evaluación 2** de la asignatura **Desarrollo Web y Móvil (2026)**.
 
-Este documento consolida la primera fase del backend (Módulos 1, 2 y 3), conectando las pantallas maquetadas en el frontend con una arquitectura distribuida de **4 microservicios privados independientes** (`clients`, `inventory`, `orders` y `payments`), sus contratos JSON actualizados, diagramas UML de dominio con jerarquía de clases y segregación de servicios, y esquemas de persistencia real.
+Este documento consolida la primera fase del backend (Módulos 1, 2 y 3), conectando las pantallas maquetadas en el frontend con una arquitectura distribuida de **4 microservicios privados independientes** (`clients`, `inventory`, `orders` y `payments`), sus contratos JSON actualizados, diagramas UML de dominio con jerarquía de clases y esquemas de persistencia real.
 
 ---
 
@@ -435,7 +435,7 @@ backend/
 // Response Body (201 Created)
 {
   "status": "success",
-  "message": "Pago procesado y approved mediante WebPay",
+  "message": "Pago procesado y aprobado mediante WebPay",
   "data": {
     "payment_id": "PAY-8841",
     "order_id": "MAR-1042",
@@ -467,7 +467,7 @@ backend/
 
 ## 🎨 Módulo 2: Diagrama UML de Clases del Dominio & Cardinalidades
 
-### 2.1 Diagrama UML en Mermaid (Editable con Segregación de Servicios & Jerarquía `Usuario` → `Cliente`)
+### 2.1 Diagrama UML en Mermaid (Editable con Jerarquía `Usuario` → `Cliente`)
 
 ```mermaid
 classDiagram
@@ -578,14 +578,18 @@ classDiagram
     Categoria "1" -- "0..*" Producto : agrupa
     Pedido "1" -- "0..1" Pago : registra
 
-    ClientAccountService ..> Cliente : usa / registra
-    AdminUserManagementService ..> Usuario : gestiona
+    ClientAccountService ..> Usuario : autentica_y_obtiene_perfil
+    ClientAccountService ..> Cliente : registra_cliente
+    AdminUserManagementService ..> Usuario : gestiona_cuentas_personal
     InventoryService ..> Producto : usa
     InventoryService ..> Categoria : usa
     OrdersService ..> Pedido : usa
     OrdersService ..> DetallePedido : usa
     PaymentsService ..> Pago : usa
 ```
+
+> **📌 Nota de Arquitectura & Nomenclatura del Subsistema:**  
+> Por cumplimiento estricto con los requerimientos obligatorios de la rúbrica de la Evaluación 2 (*`inventory`, `orders`, `clients`, `payments`*), el microservicio físico se conserva con el nombre **`clients`** (escuchando en `/api/v1/clients`), pero opera conceptualmente como el **Subsistema de Gestión de Identidad, Autenticación y Usuarios** (*User & Client Management Service*). Este subsistema encapsula tanto los servicios de cuenta para clientes (`ClientAccountService`) como los de administración interna de usuarios (`AdminUserManagementService`), apoyándose en la superclase `Usuario` y su especialización `Cliente`.
 
 ---
 

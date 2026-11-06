@@ -2,7 +2,7 @@
 
 Bienvenido a la documentación de arquitectura e implementación backend del proyecto **Taquería "El Mariachi"**, desarrollado para la **Evaluación 2** de la asignatura **Desarrollo Web y Móvil (2026)**.
 
-Este documento consolida la primera fase del backend (Módulos 1, 2 y 3), conectando las pantallas maquetadas en el frontend con una arquitectura distribuida de **4 microservicios privados independientes** (`clients`, `inventory`, `orders` y `payments`), sus contratos JSON actualizados, diagramas UML de dominio y esquemas de persistencia real.
+Este documento consolida la primera fase del backend (Módulos 1, 2 y 3), conectando las pantallas maquetadas en el frontend con una arquitectura distribuida de **4 microservicios privados independientes** (`clients`, `inventory`, `orders` y `payments`), sus contratos JSON actualizados, diagramas UML de dominio con jerarquía de clases y esquemas de persistencia real.
 
 ---
 
@@ -45,8 +45,8 @@ backend/
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **SVC-CLI-01** | CU1 (RF12) | `login.php` | Autenticar usuario y emitir sesión JWT | `POST /api/v1/clients/login` | Body: `email`, `password` | `200 OK` <br> `{ access_token, client_id, rol }` | `400 Bad Request`<br>`401 Unauthorized` | Restringido (Credenciales) | Anónimo |
 | **SVC-CLI-02** | CU3 (RF5, RF6) | `login.php?action=register` | Registro público de nuevo cliente | `POST /api/v1/clients/register` | Body: `rut`, `nombre`, `email`, `telefono`, `comuna`, `direccion`, `password` | `201 Created` <br> `{ client_id, status }` | `400 Bad Request`<br>`409 Conflict (RUT/Email)` | Restringido (PII) | Anónimo |
-| **SVC-CLI-03** | CU1 / General | `perfil.php` / Header | Consultar perfil de usuario activo | `GET /api/v1/clients/profile` | Header: `Authorization: Bearer <token>` | `200 OK` <br> Objeto Cliente | `401 Unauthorized`<br>`404 Not Found` | Restringido (PII) | Autenticado |
-| **SVC-CLI-04** | CU2 (RF10) | `admin/usuarios.php` | Listar usuarios y perfiles registrados | `GET /api/v1/clients` | Query: `page`, `limit`, `rol` | `200 OK` <br> Array de Clientes | `401 Unauthorized`<br>`403 Forbidden` | Restringido (PII) | Admin |
+| **SVC-CLI-03** | CU1 / General | `perfil.php` / Header | Consultar perfil de usuario activo | `GET /api/v1/clients/profile` | Header: `Authorization: Bearer <token>` | `200 OK` <br> Objeto Cliente / Usuario | `401 Unauthorized`<br>`404 Not Found` | Restringido (PII) | Autenticado |
+| **SVC-CLI-04** | CU2 (RF10) | `admin/usuarios.php` | Listar usuarios y perfiles registrados | `GET /api/v1/clients` | Query: `page`, `limit`, `rol` | `200 OK` <br> Array de Usuarios | `401 Unauthorized`<br>`403 Forbidden` | Restringido (PII) | Admin |
 | **SVC-CLI-05** | CU2 (RF10) | `admin/usuarios.php` | Modificar perfil / rol / estado de usuario | `PUT /api/v1/clients/{id}/role` | Path: `id`<br>Body: `rol`, `estado` | `200 OK` <br> `{ id, rol, estado, updated_at }` | `400 Bad Request`<br>`403 Forbidden`<br>`404 Not Found` | Restringido | Admin |
 | **SVC-CLI-06** | CU2 (RF10) | `admin/usuarios.php` | Alta de usuario con perfil administrativo | `POST /api/v1/clients/admin-create` | Body: `rut`, `nombre`, `email`, `telefono`, `rol`, `password` | `201 Created` <br> `{ id, rol, created_at }` | `400 Bad Request`<br>`403 Forbidden`<br>`409 Conflict` | Restringido (PII) | Admin |
 | **SVC-CLI-07** | CU2 (RF10) | `admin/usuarios.php` | Dar de baja / desactivar usuario | `DELETE /api/v1/clients/{id}` | Path: `id` | `200 OK` <br> `{ message, id, status }` | `403 Forbidden`<br>`404 Not Found` | Restringido | Admin |
@@ -70,7 +70,7 @@ backend/
 
 ##### **`SVC-CLI-01`: POST `/api/v1/clients/login`**
 ```json
-// Request Payload (Sin selección manual de perfil)
+// Request Payload (Autenticación para cualquier rol: cliente, cajero, despacho, admin)
 {
   "email": "juan.perez@email.com",
   "password": "Password123!"
@@ -81,7 +81,7 @@ backend/
   "status": "success",
   "message": "Autenticación exitosa",
   "data": {
-    "client_id": "CLI-1042",
+    "user_id": "USR-1042",
     "nombre": "Juan Pérez",
     "email": "juan.perez@email.com",
     "rol": "cliente",
@@ -110,6 +110,7 @@ backend/
   "message": "Cliente registrado exitosamente",
   "data": {
     "client_id": "CLI-1042",
+    "user_id": "USR-1042",
     "rut": "18.452.109-2",
     "nombre": "Juan Pérez",
     "email": "juan.perez@email.com",
@@ -128,6 +129,7 @@ backend/
   "status": "success",
   "data": {
     "client_id": "CLI-1042",
+    "user_id": "USR-1042",
     "rut": "18.452.109-2",
     "nombre": "Juan Pérez",
     "email": "juan.perez@email.com",
@@ -147,7 +149,7 @@ backend/
   "status": "success",
   "total_users": 4,
   "data": [
-    { "id": "CLI-1042", "nombre": "Juan Pérez", "rut": "18.452.109-2", "email": "juan.perez@email.com", "rol": "cliente", "estado": "activo" },
+    { "id": "USR-1042", "nombre": "Juan Pérez", "rut": "18.452.109-2", "email": "juan.perez@email.com", "rol": "cliente", "estado": "activo" },
     { "id": "USR-2001", "nombre": "Camila Soto", "rut": "19.123.456-7", "email": "c.soto@elmariachi.cl", "rol": "cajero", "estado": "activo" },
     { "id": "USR-3002", "nombre": "Rodrigo Morales", "rut": "16.890.123-K", "email": "r.morales@elmariachi.cl", "rol": "despacho", "estado": "activo" },
     { "id": "ADM-0001", "nombre": "Admin General", "rut": "15.678.901-4", "email": "admin@elmariachi.cl", "rol": "admin", "estado": "activo" }
@@ -465,23 +467,30 @@ backend/
 
 ## 🎨 Módulo 2: Diagrama UML de Clases del Dominio & Cardinalidades
 
-### 2.1 Diagrama UML en Mermaid (Editable)
+### 2.1 Diagrama UML en Mermaid (Editable con Jerarquía `Usuario` → `Cliente`)
 
 ```mermaid
 classDiagram
     direction TB
-    
-    class Cliente {
+
+    class Usuario {
         +String id
         +String rut
         +String nombre
         +String email
         +String telefono
-        +String comuna
-        +String direccion
         +String passwordHash
-        +Rol rol
+        +RolEnum rol
         +EstadoCuenta estado
+        +DateTime createdAt
+        +autenticar(email, password)
+    }
+
+    class Cliente {
+        +String comunaDespacho
+        +String direccionDespacho
+        +consultarHistorial()
+        +actualizarDireccion(comuna, direccion)
     }
 
     class Categoria {
@@ -527,8 +536,8 @@ classDiagram
     class ClientsService {
         <<service>>
         +login(email, password)
-        +register(rut, nombre, email, telefono, comuna, direccion, password)
-        +getProfile(token)
+        +registerClient(rut, nombre, email, telefono, comuna, direccion, password)
+        +getUserProfile(token)
         +listUsers(page, limit, rol)
         +updateUserRole(id, rol, estado)
         +adminCreateUser(rut, nombre, email, telefono, rol, password)
@@ -558,13 +567,15 @@ classDiagram
         +getPaymentByOrderId(orderId)
     }
 
+    Usuario <|-- Cliente : es_un
     Cliente "1" -- "0..*" Pedido : realiza
     Pedido "1" -- "1..*" DetallePedido : contiene
     Producto "1" -- "0..*" DetallePedido : es_referenciado_en
     Categoria "1" -- "0..*" Producto : agrupa
     Pedido "1" -- "0..1" Pago : registra
 
-    ClientsService ..> Cliente : usa
+    ClientsService ..> Usuario : gestiona
+    ClientsService ..> Cliente : registra
     InventoryService ..> Producto : usa
     InventoryService ..> Categoria : usa
     OrdersService ..> Pedido : usa
@@ -574,15 +585,16 @@ classDiagram
 
 ---
 
-### 2.2 Tabla de Relaciones & Multiplicidades Explícitas
+### 2.2 Tabla de Relaciones, Generalización & Multiplicidades Explícitas
 
-| Clase Origen | Clase Destino | Multiplicidad | Regla de Negocio / Justificación |
-| :--- | :--- | :--- | :--- |
-| **Cliente** | **Pedido** | `1` a `0..*` | Cada pedido es realizado por exactamente `1` cliente autenticado. Un cliente nuevo posee `0` pedidos históricos o `*` compras registradas. |
-| **Pedido** | **DetallePedido** | `1` a `1..*` | Un pedido verificado contiene obligatoriamente `1..*` ítems consumibles (no existen pedidos vacíos). Cada línea pertenece a `1` solo pedido. |
-| **Producto** | **DetallePedido** | `1` a `0..*` | Cada línea de detalle hace referencia a `1` producto del catálogo. Un producto puede aparecer en `0` pedidos (si es nuevo) o en `*` transacciones históricas. |
-| **Categoría** | **Producto** | `1` a `0..*` | Una categoría (ej: *Tacos, Burritos, Bebidas*) agrupa `0..*` productos. Todo producto pertenece a `1` categoría base. |
-| **Pedido** | **Pago** | `1` a `0..1` | Un pedido recién creado tiene `0` pagos (estado pendiente); al procesar la transacción se asocia exactamente `1` pago. Un pago responde a `1` solo pedido. |
+| Clase Origen | Clase Destino | Tipo Relación | Multiplicidad | Regla de Negocio / Justificación |
+| :--- | :--- | :--- | :--- | :--- |
+| **Usuario** | **Cliente** | Generalización (Herencia) | `1` a `0..1` | `Usuario` es la superclase abstracta que define atributos comunes de acceso (RUT, Nombre, Email, PasswordHash, Rol: *Cliente, Cajero, Despacho, Admin*). `Cliente` es la especialización para consumidores finales, agregando datos de entrega. |
+| **Cliente** | **Pedido** | Asociación | `1` a `0..*` | Cada pedido es realizado por exactamente `1` cliente autenticado. Un cliente nuevo posee `0` pedidos históricos o `*` compras registradas en `perfil.php`. |
+| **Pedido** | **DetallePedido** | Composición | `1` a `1..*` | Un pedido verificado contiene obligatoriamente `1..*` ítems consumibles (no existen pedidos vacíos). Si se cancela o destruye la orden, sus líneas de detalle dejan de existir. |
+| **Producto** | **DetallePedido** | Asociación | `1` a `0..*` | Cada línea de detalle hace referencia a `1` producto del catálogo. Un producto puede aparecer en `0` pedidos (si es nuevo) o en `*` transacciones históricas. |
+| **Categoría** | **Producto** | Agregación | `1` a `0..*` | Una categoría (ej: *Tacos, Burritos, Bebidas*) agrupa `0..*` productos. Todo producto pertenece a `1` categoría base. |
+| **Pedido** | **Pago** | Asociación | `1` a `0..1` | Un pedido recién creado tiene `0` pagos (estado pendiente); al procesar la transacción se asocia exactamente `1` pago. Un pago responde a `1` solo pedido. |
 
 ---
 
@@ -593,18 +605,29 @@ classDiagram
 #### 1. Microservicio `clients` (`microservices/clients/models.py`)
 ```python
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, List
+from enum import Enum
 
-class ClientBase(BaseModel):
+class UserRole(str, Enum):
+    CLIENTE = "cliente"
+    CAJERO = "cajero"
+    DESPACHO = "despacho"
+    ADMIN = "admin"
+
+class UserStatus(str, Enum):
+    ACTIVO = "activo"
+    INACTIVO = "inactivo"
+
+# Clase Base de Usuario (Superclase)
+class UserBase(BaseModel):
     rut: str
     nombre: str
     email: EmailStr
-    telefono: str
-    comuna: str
-    direccion: str
-    rol: str = "cliente"
-    estado: str = "activo"
+    telefono: Optional[str] = None
+    rol: UserRole = UserRole.CLIENTE
+    estado: UserStatus = UserStatus.ACTIVO
 
+# Especialización de Cliente (Hereda de UserBase)
 class ClientRegister(BaseModel):
     rut: str
     nombre: str
@@ -614,25 +637,31 @@ class ClientRegister(BaseModel):
     direccion: str
     password: str
 
+# Modelo para Alta de Usuario por Administrador
 class AdminCreateUser(BaseModel):
     rut: str
     nombre: str
     email: EmailStr
     telefono: Optional[str] = None
-    rol: str  # cliente, cajero, despacho, admin
+    rol: UserRole
     password: str
 
-class ClientOut(ClientBase):
+class UserOut(UserBase):
     id: str
     created_at: str
+
+class ClientOut(UserOut):
+    client_id: str
+    comuna: str
+    direccion: str
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
 class UpdateUserRole(BaseModel):
-    rol: str
-    estado: str
+    rol: UserRole
+    estado: UserStatus
 ```
 
 #### 2. Microservicio `inventory` (`microservices/inventory/models.py`)
@@ -730,3 +759,4 @@ uvicorn main:app --reload --port 8004
 
 👥 **Asignatura:** Desarrollo Web y Móvil (2026)  
 🌮 **Proyecto:** Taquería "El Mariachi" - Backend Evaluación 2
+

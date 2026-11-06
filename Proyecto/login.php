@@ -1,5 +1,4 @@
 <?php
-
 // login.php - Autenticación de Usuarios y Registro de Clientes
 
 $pageTitle = "Acceso y Registro";
@@ -19,11 +18,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($tipoForm === 'login') {
         $email = trim($_POST['email']);
         $password = trim($_POST['password']);
-        $perfil = $_POST['perfil'];
 
         if (!empty($email) && !empty($password)) {
-            // Simulación de autenticación (CU1)
-            $mensajeExito = "¡Bienvenido a El Mariachi! Has ingresado con el perfil de <strong>" . htmlspecialchars(ucfirst($perfil)) . "</strong>.";
+            // Simulación de autenticación (CU1) - El backend valida credenciales y determina el rol automáticamente
+            $mensajeExito = "¡Bienvenido a El Mariachi! Has iniciado sesión correctamente con el correo <strong>" . htmlspecialchars($email) . "</strong>.";
         } else {
             $mensajeError = "Por favor, completa todos los campos para iniciar sesión.";
         }
@@ -36,13 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $direccion = trim($_POST['direccion']);
         $pass1 = $_POST['pass1'];
         $pass2 = $_POST['pass2'];
+        $rol = 'cliente'; // El registro público asigna obligatoriamente el perfil de Cliente
 
         if ($pass1 !== $pass2) {
             $mensajeError = "Las contraseñas no coinciden. Inténtalo de nuevo.";
             $action = 'register';
         } elseif (!empty($nombre) && !empty($email) && !empty($direccion)) {
             // Simulación de registro exitoso (CU3)
-            $mensajeExito = "¡Registro completado con éxito, <strong>" . htmlspecialchars($nombre) . "</strong>! Ahora puedes iniciar sesión con tu correo.";
+            $mensajeExito = "¡Registro completado con éxito, <strong>" . htmlspecialchars($nombre) . "</strong>! Tu cuenta ha sido creada con el perfil de <strong>Cliente</strong>. Ahora puedes iniciar sesión.";
             $action = 'login';
         } else {
             $mensajeError = "Por favor, completa todos los campos obligatorios del registro.";
@@ -115,26 +114,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     </div>
                                 </div>
 
-                                <div class="mb-3">
+                                <div class="mb-4">
                                     <label for="passLogin" class="form-label fw-bold">Contraseña</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light text-mariachi"><i class="bi bi-lock-fill"></i></span>
                                         <input type="password" class="form-control" id="passLogin" name="password" placeholder="••••••••" required>
                                     </div>
-                                </div>
-
-                                <div class="mb-4">
-                                    <label for="perfilLogin" class="form-label fw-bold">Perfil de Usuario</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-light text-mariachi"><i class="bi bi-shield-lock-fill"></i></span>
-                                        <select class="form-select" id="perfilLogin" name="perfil">
-                                            <option value="cliente" selected>Cliente</option>
-                                            <option value="cajero">Cajero Virtual</option>
-                                            <option value="despacho">Encargado de Despacho</option>
-                                            <option value="admin">Administrador</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-text text-muted">Selecciona tu perfil según las funciones asignadas en la taquería.</div>
                                 </div>
 
                                 <div class="d-grid gap-2">
@@ -245,3 +230,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </div>
 
 <?php include 'includes/footer.php'; ?>
+

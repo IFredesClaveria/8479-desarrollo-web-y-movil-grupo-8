@@ -211,3 +211,31 @@ body {
 .footer-mariachi a:hover {
     color: var(--color-gold) !important;
 }
+
+/* --------------------------------------------------------------------------
+   10. MODALES Y PANELES ADMINISTRATIVOS
+   -------------------------------------------------------------------------- */
+.modal-header.bg-mariachi {
+    background-color: var(--color-primary) !important;
+    border-bottom: 2px solid var(--color-gold);
+}
+
+.modal-header.bg-mariachi .modal-title {
+    color: #FFFFFF !important;
+}
+
+.badge-subtle-primary {
+    background-color: rgba(27, 94, 32, 0.12) !important;
+    color: var(--color-primary) !important;
+}
+
+.badge-subtle-danger {
+    background-color: rgba(198, 40, 40, 0.12) !important;
+    color: var(--color-secondary) !important;
+}
+
+.badge-subtle-warning {
+    background-color: rgba(245, 158, 11, 0.18) !important;
+    color: #B45309 !important;
+}
+

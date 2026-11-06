@@ -62,150 +62,368 @@ backend/
 
 ---
 
-### 1.2 Especificación de Contratos JSON (Ejemplos Ficticios)
+### 1.2 Especificación de Contratos JSON de los 16 Servicios
 
 #### 🔑 Microservicio `clients`
 
-* **`SVC-CLI-01`: POST `/api/v1/clients/login`**
-  ```json
-  // Request Payload
-  {
+##### **`SVC-CLI-01`: POST `/api/v1/clients/login`**
+```json
+// Request Payload
+{
+  "email": "juan.perez@email.com",
+  "password": "Password123!",
+  "perfil": "cliente"
+}
+
+// Response Body (200 OK)
+{
+  "status": "success",
+  "message": "Autenticación exitosa",
+  "data": {
+    "client_id": "CLI-1042",
+    "nombre": "Juan Pérez",
     "email": "juan.perez@email.com",
-    "password": "Password123!",
-    "perfil": "cliente"
+    "rol": "cliente",
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "expires_in": 3600
   }
+}
+```
 
-  // Response Body (200 OK)
-  {
-    "status": "success",
-    "message": "Autenticación exitosa",
-    "data": {
-      "client_id": "CLI-1042",
-      "nombre": "Juan Pérez",
-      "email": "juan.perez@email.com",
-      "rol": "cliente",
-      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "expires_in": 3600
-    }
+##### **`SVC-CLI-02`: POST `/api/v1/clients/register`**
+```json
+// Request Payload
+{
+  "rut": "18.452.109-2",
+  "nombre": "Juan Pérez",
+  "email": "juan.perez@email.com",
+  "telefono": "+56912345678",
+  "direccion": "Av. México #1910, Providencia",
+  "password": "Password123!"
+}
+
+// Response Body (201 Created)
+{
+  "status": "success",
+  "message": "Cliente registrado exitosamente",
+  "data": {
+    "client_id": "CLI-1042",
+    "rut": "18.452.109-2",
+    "nombre": "Juan Pérez",
+    "email": "juan.perez@email.com",
+    "created_at": "2026-11-06T10:00:00Z"
   }
-  ```
+}
+```
 
-* **`SVC-CLI-02`: POST `/api/v1/clients/register`**
-  ```json
-  // Request Payload
-  {
+##### **`SVC-CLI-03`: GET `/api/v1/clients/profile`**
+```json
+// Request Headers
+// Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+// Response Body (200 OK)
+{
+  "status": "success",
+  "data": {
+    "client_id": "CLI-1042",
     "rut": "18.452.109-2",
     "nombre": "Juan Pérez",
     "email": "juan.perez@email.com",
     "telefono": "+56912345678",
     "direccion": "Av. México #1910, Providencia",
-    "password": "Password123!"
+    "rol": "cliente"
   }
+}
+```
 
-  // Response Body (201 Created)
-  {
-    "status": "success",
-    "message": "Cliente registrado exitosamente",
-    "data": {
+##### **`SVC-CLI-04`: GET `/api/v1/clients?page=1&limit=10&rol=cliente`**
+```json
+// Response Body (200 OK)
+{
+  "status": "success",
+  "page": 1,
+  "limit": 10,
+  "total_records": 1,
+  "data": [
+    {
       "client_id": "CLI-1042",
       "rut": "18.452.109-2",
       "nombre": "Juan Pérez",
       "email": "juan.perez@email.com",
-      "created_at": "2026-11-06T10:00:00Z"
+      "rol": "cliente",
+      "estado": "activo"
     }
+  ]
+}
+```
+
+##### **`SVC-CLI-05`: PUT `/api/v1/clients/CLI-1042/role`**
+```json
+// Request Payload
+{
+  "rol": "cajero",
+  "estado": "activo"
+}
+
+// Response Body (200 OK)
+{
+  "status": "success",
+  "message": "Rol de usuario actualizado correctamente",
+  "data": {
+    "client_id": "CLI-1042",
+    "rol_nuevo": "cajero",
+    "updated_at": "2026-11-06T10:15:00Z"
   }
-  ```
+}
+```
 
 ---
 
 #### 🌮 Microservicio `inventory`
 
-* **`SVC-INV-01`: GET `/api/v1/inventory/products?category=Tacos&available_only=true`**
-  ```json
-  // Response Body (200 OK)
-  {
-    "status": "success",
-    "total_items": 2,
-    "data": [
-      {
-        "id": "PROD-001",
-        "nombre": "Tacos al Pastor",
-        "categoria": "Tacos",
-        "precio": 5990,
-        "disponible": true,
-        "stock": 45,
-        "imagen_url": "assets/img/tacos_pastor.jpg"
-      },
-      {
-        "id": "PROD-002",
-        "nombre": "Tacos de Birria",
-        "categoria": "Tacos",
-        "precio": 6490,
-        "disponible": true,
-        "stock": 30,
-        "imagen_url": "assets/img/tacos_birria.jpg"
-      }
-    ]
+##### **`SVC-INV-01`: GET `/api/v1/inventory/products?category=Tacos&available_only=true`**
+```json
+// Response Body (200 OK)
+{
+  "status": "success",
+  "total_items": 2,
+  "data": [
+    {
+      "id": "PROD-001",
+      "nombre": "Tacos al Pastor",
+      "categoria": "Tacos",
+      "precio": 5990,
+      "disponible": true,
+      "stock": 45,
+      "imagen_url": "assets/img/tacos_pastor.jpg"
+    },
+    {
+      "id": "PROD-002",
+      "nombre": "Tacos de Birria",
+      "categoria": "Tacos",
+      "precio": 6490,
+      "disponible": true,
+      "stock": 30,
+      "imagen_url": "assets/img/tacos_birria.jpg"
+    }
+  ]
+}
+```
+
+##### **`SVC-INV-02`: GET `/api/v1/inventory/products/PROD-001`**
+```json
+// Response Body (200 OK)
+{
+  "status": "success",
+  "data": {
+    "id": "PROD-001",
+    "nombre": "Tacos al Pastor",
+    "categoria": "Tacos",
+    "precio": 5990,
+    "stock": 45,
+    "disponible": true,
+    "descripcion": "Tortilla de maíz casera, carne de cerdo marinada al achiote, piña asada, cilantro y cebolla.",
+    "imagen_url": "assets/img/tacos_pastor.jpg"
   }
-  ```
+}
+```
+
+##### **`SVC-INV-03`: POST `/api/v1/inventory/products`**
+```json
+// Request Payload
+{
+  "nombre": "Burrito Supreme",
+  "categoria": "Burritos",
+  "precio": 6990,
+  "stock": 50,
+  "descripcion": "Tortilla gigante de trigo con carne asada, frijoles refritos y queso cheddar.",
+  "imagen_url": "assets/img/burrito_supreme.jpg"
+}
+
+// Response Body (201 Created)
+{
+  "status": "success",
+  "message": "Producto agregado exitosamente al catálogo",
+  "data": {
+    "id": "PROD-003",
+    "nombre": "Burrito Supreme",
+    "categoria": "Burritos",
+    "precio": 6990,
+    "stock": 50,
+    "disponible": true,
+    "created_at": "2026-11-06T10:20:00Z"
+  }
+}
+```
+
+##### **`SVC-INV-04`: PUT `/api/v1/inventory/products/PROD-001`**
+```json
+// Request Payload
+{
+  "precio": 6290,
+  "stock": 60
+}
+
+// Response Body (200 OK)
+{
+  "status": "success",
+  "message": "Producto actualizado correctamente",
+  "data": {
+    "id": "PROD-001",
+    "precio": 6290,
+    "stock": 60,
+    "updated_at": "2026-11-06T11:00:00Z"
+  }
+}
+```
+
+##### **`SVC-INV-05`: DELETE `/api/v1/inventory/products/PROD-003`**
+```json
+// Response Body (200 OK)
+{
+  "status": "success",
+  "message": "Producto desactivado del menú",
+  "data": {
+    "id": "PROD-003",
+    "disponible": false,
+    "deleted_at": "2026-11-06T11:05:00Z"
+  }
+}
+```
 
 ---
 
 #### 📦 Microservicio `orders`
 
-* **`SVC-ORD-01`: POST `/api/v1/orders`**
-  ```json
-  // Request Payload
-  {
+##### **`SVC-ORD-01`: POST `/api/v1/orders`**
+```json
+// Request Payload
+{
+  "client_id": "CLI-1042",
+  "direccion_despacho": "Av. México #1910, Providencia",
+  "items": [
+    { "product_id": "PROD-001", "cantidad": 2, "precio_unitario": 5990 },
+    { "product_id": "PROD-002", "cantidad": 1, "precio_unitario": 6490 }
+  ]
+}
+
+// Response Body (201 Created)
+{
+  "status": "success",
+  "message": "Pedido registrado exitosamente",
+  "data": {
+    "order_id": "MAR-1042",
+    "client_id": "CLI-1042",
+    "total": 18470,
+    "estado": "en_preparacion",
+    "created_at": "2026-11-06T14:15:00Z"
+  }
+}
+```
+
+##### **`SVC-ORD-02`: GET `/api/v1/orders/MAR-1042`**
+```json
+// Response Body (200 OK)
+{
+  "status": "success",
+  "data": {
+    "order_id": "MAR-1042",
     "client_id": "CLI-1042",
     "direccion_despacho": "Av. México #1910, Providencia",
+    "total": 18470,
+    "estado": "en_preparacion",
+    "created_at": "2026-11-06T14:15:00Z",
     "items": [
-      { "product_id": "PROD-001", "cantidad": 2, "precio_unitario": 5990 },
-      { "product_id": "PROD-002", "cantidad": 1, "precio_unitario": 6490 }
+      { "product_id": "PROD-001", "cantidad": 2, "precio_unitario": 5990, "subtotal": 11980 },
+      { "product_id": "PROD-002", "cantidad": 1, "precio_unitario": 6490, "subtotal": 6490 }
     ]
   }
+}
+```
 
-  // Response Body (201 Created)
-  {
-    "status": "success",
-    "message": "Pedido registrado exitosamente",
-    "data": {
+##### **`SVC-ORD-03`: GET `/api/v1/orders?status=en_preparacion&page=1&limit=10`**
+```json
+// Response Body (200 OK)
+{
+  "status": "success",
+  "page": 1,
+  "limit": 10,
+  "total_records": 1,
+  "data": [
+    {
       "order_id": "MAR-1042",
       "client_id": "CLI-1042",
       "total": 18470,
       "estado": "en_preparacion",
       "created_at": "2026-11-06T14:15:00Z"
     }
+  ]
+}
+```
+
+##### **`SVC-ORD-04`: PUT `/api/v1/orders/MAR-1042/status`**
+```json
+// Request Payload
+{
+  "estado": "en_camino"
+}
+
+// Response Body (200 OK)
+{
+  "status": "success",
+  "message": "Estado del pedido actualizado a en_camino",
+  "data": {
+    "order_id": "MAR-1042",
+    "estado_anterior": "en_preparacion",
+    "estado_nuevo": "en_camino",
+    "updated_at": "2026-11-06T14:30:00Z"
   }
-  ```
+}
+```
 
 ---
 
 #### 💳 Microservicio `payments`
 
-* **`SVC-PAY-01`: POST `/api/v1/payments`**
-  ```json
-  // Request Payload
-  {
+##### **`SVC-PAY-01`: POST `/api/v1/payments`**
+```json
+// Request Payload
+{
+  "order_id": "MAR-1042",
+  "monto": 18470,
+  "medio_pago": "webpay"
+}
+
+// Response Body (201 Created)
+{
+  "status": "success",
+  "message": "Pago procesado y aprobado mediante WebPay",
+  "data": {
+    "payment_id": "PAY-8841",
     "order_id": "MAR-1042",
     "monto": 18470,
-    "medio_pago": "webpay"
+    "medio_pago": "webpay",
+    "estado": "aprobado",
+    "transaction_date": "2026-11-06T14:16:00Z"
   }
+}
+```
 
-  // Response Body (201 Created)
-  {
-    "status": "success",
-    "message": "Pago procesado y aprobado mediante WebPay",
-    "data": {
-      "payment_id": "PAY-8841",
-      "order_id": "MAR-1042",
-      "monto": 18470,
-      "medio_pago": "webpay",
-      "estado": "aprobado",
-      "transaction_date": "2026-11-06T14:16:00Z"
-    }
+##### **`SVC-PAY-02`: GET `/api/v1/payments/order/MAR-1042`**
+```json
+// Response Body (200 OK)
+{
+  "status": "success",
+  "data": {
+    "payment_id": "PAY-8841",
+    "order_id": "MAR-1042",
+    "monto": 18470,
+    "medio_pago": "webpay",
+    "estado": "aprobado",
+    "transaction_date": "2026-11-06T14:16:00Z"
   }
-  ```
+}
+```
 
 ---
 
@@ -450,4 +668,5 @@ uvicorn main:app --reload --port 8004
 
 👥 **Asignatura:** Desarrollo Web y Móvil (2026)  
 🌮 **Proyecto:** Taquería "El Mariachi" - Backend Evaluación 2
+
 

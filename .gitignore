@@ -13,3 +13,7 @@ yarn-error.log*
 .yarn/build-state.yml
 .yarn/install-state.gz
 EOF
+venv/
+__pycache__/
+*.pyc
+*.pyo

@@ -1,6 +1,6 @@
 import httpx
 from fastapi import Request, Response, HTTPException, status
-from secrets import SecretProvider
+from gateway_secrets import SecretProvider
 
 secret_provider = SecretProvider()
 

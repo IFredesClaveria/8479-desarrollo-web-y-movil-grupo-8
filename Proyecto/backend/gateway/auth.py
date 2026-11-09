@@ -1,6 +1,6 @@
 from fastapi import HTTPException, status
 from jose import jwt, JWTError
-from secrets import SecretProvider
+from gateway_secrets import SecretProvider
 
 secret_provider = SecretProvider()
 

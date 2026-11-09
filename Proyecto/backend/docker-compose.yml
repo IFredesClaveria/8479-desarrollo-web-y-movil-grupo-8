@@ -1,0 +1,80 @@
+version: '3.8'
+
+networks:
+  mariachi-net:
+    driver: bridge
+
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: mariachi-mongodb
+    ports:
+      - "27017:27017"
+    networks:
+      - mariachi-net
+
+  clients-service:
+    build: ./microservices/clients
+    container_name: mariachi-clients
+    ports:
+      - "8001:8001"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+    networks:
+      - mariachi-net
+    depends_on:
+      - mongodb
+
+  inventory-service:
+    build: ./microservices/inventory
+    container_name: mariachi-inventory
+    ports:
+      - "8002:8002"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+    networks:
+      - mariachi-net
+    depends_on:
+      - mongodb
+
+  orders-service:
+    build: ./microservices/orders
+    container_name: mariachi-orders
+    ports:
+      - "8003:8003"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+    networks:
+      - mariachi-net
+    depends_on:
+      - mongodb
+
+  payments-service:
+    build: ./microservices/payments
+    container_name: mariachi-payments
+    ports:
+      - "8004:8004"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+    networks:
+      - mariachi-net
+    depends_on:
+      - mongodb
+
+  api-gateway:
+    build: ./gateway
+    container_name: mariachi-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - CLIENTS_SERVICE_URL=http://clients-service:8001
+      - INVENTORY_SERVICE_URL=http://inventory-service:8002
+      - ORDERS_SERVICE_URL=http://orders-service:8003
+      - PAYMENTS_SERVICE_URL=http://payments-service:8004
+    networks:
+      - mariachi-net
+    depends_on:
+      - clients-service
+      - inventory-service
+      - orders-service
+      - payments-service

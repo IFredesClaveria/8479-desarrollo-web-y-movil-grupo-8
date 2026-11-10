@@ -22,7 +22,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Seed Payments DB
+# Datos de ejemplo para la evaluación
 payments_db = [
     {
         "payment_id": "PAY-8840",

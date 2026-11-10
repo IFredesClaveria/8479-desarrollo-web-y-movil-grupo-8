@@ -6,7 +6,6 @@ import uuid
 import sys
 import os
 
-# Add local path for model imports
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from models import (
@@ -29,7 +28,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Seed Data Store (In-Memory Database for Evaluation)
+# Datos de ejemplo para la evaluación
 users_db = [
     {
         "id": "ADM-0001",
@@ -131,7 +130,8 @@ def login(payload: LoginRequest):
 # SVC-CLI-02: POST /api/v1/clients/register
 @app.post("/api/v1/clients/register", status_code=status.HTTP_201_CREATED)
 def register_client(payload: ClientRegister):
-    # Check if RUT or Email already exists
+
+    # Validar si el email o el rut ya están registrados
     if any(u["email"].lower() == payload.email.lower() for u in users_db):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El correo electrónico ya está registrado.")
     if any(u["rut"] == payload.rut for u in users_db):
@@ -178,8 +178,7 @@ def get_profile(authorization: Optional[str] = Header(None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token de autorización faltante o inválido.")
     
-    # Return Juan Pérez by default or first matching token
-    user = users_db[3]  # Default active client
+    user = users_db[3]
     return {
         "status": "success",
         "data": {

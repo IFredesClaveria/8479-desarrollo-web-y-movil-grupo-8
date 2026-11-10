@@ -100,7 +100,7 @@
             </div>
             <div class="modal-footer justify-content-center bg-light">
                 <p class="mb-0 text-muted small">
-                    ¿Aún no tienes cuenta? <a href="login.php?action=register" class="text-mariachi fw-bold">Regístrate aquí (CU3)</a>
+                    ¿Aún no tienes cuenta? <a href="login.php?action=register" class="text-mariachi fw-bold">Regístrate aquí</a>
                 </p>
             </div>
         </div>

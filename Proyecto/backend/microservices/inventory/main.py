@@ -23,7 +23,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Seed Inventory DB
+# Datos de ejemplo para la evaluación
 products_db = [
     {
         "id": "PROD-001",

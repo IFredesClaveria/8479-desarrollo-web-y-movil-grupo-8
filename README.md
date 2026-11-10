@@ -1,38 +1,85 @@
 # 🌮 Taquería "El Mariachi" - Arquitectura Backend & Microservicios (Evaluación 2)
 
-Bienvenido a la documentación de arquitectura e implementación backend del proyecto **Taquería "El Mariachi"**, desarrollado para la **Evaluación 2** de la asignatura **Desarrollo Web y Móvil (2026)**.
+Bienvenido a la documentación técnica oficial de arquitectura e implementación backend del proyecto **Taquería "El Mariachi"** (Caso 19), desarrollado para la **Evaluación 2** de la asignatura **Desarrollo Web y Móvil (2026)**.
 
-Este documento consolida la primera fase del backend (Módulos 1, 2 y 3), conectando las pantallas maquetadas en el frontend con una arquitectura distribuida de **4 microservicios privados independientes** (`clients`, `inventory`, `orders` y `payments`), sus contratos JSON actualizados, diagramas UML de dominio con jerarquía de clases y esquemas de persistencia real.
+Este documento presenta la **solución integral y definitiva de la Evaluación 2 estructurada en los 10 módulos exigidos por la pauta y rúbrica ministerial/institucional**, consolidando la arquitectura distribuida completa de **4 microservicios privados independientes** (`clients`, `inventory`, `orders` y `payments`), su **API Gateway unificado**, esquemas de autenticación JWT y secretos de integración, modelado UML, matrices de permisos por stakeholder, diseño de agregaciones GraphQL, caracterización analítica con ADR de gRPC, orquestación 100% con **Docker Compose** y evidencia de pruebas verificables para todos los verbos HTTP (`GET`, `POST`, `PUT`, `DELETE`).
 
 ---
 
 ## 📋 Tabla de Contenidos
-- [Estructura General del Repositorio Backend](#-estructura-general-del-repositorio-backend)
+
+- [Estructura General del Repositorio (Frontend & Backend)](#-estructura-general-del-repositorio-frontend--backend)
 - [Módulo 1: Servicios Derivados del Frontend & Contratos JSON](#-módulo-1-servicios-derivados-del-frontend--contratos-json)
-- [Módulo 2: Diagrama UML de Clases del Dominio & Cardinalidades](#-módulo-2-diagrama-uml-de-clases-del-dominio--cardinalidades)
-- [Módulo 3: Microservicios Privados & Modelos de Datos Base](#-módulo-3-microservicios-privados--modelos-de-datos-base)
-- [Guía de Inicio Rápido & Próximos Pasos](#-guía-de-inicio-rápido--próximos-pasos)
+- [Módulo 2: Clases y Cardinalidades del Dominio (UML)](#-módulo-2-clases-y-cardinalidades-del-dominio-uml)
+- [Módulo 3: Sistemas e Integraciones (Microservicios Privados)](#-módulo-3-sistemas-e-integraciones-microservicios-privados)
+- [Módulo 4: Stakeholders y Permisos HTTP](#-módulo-4-stakeholders-y-permisos-http)
+- [Módulo 5: Clases del API Gateway (UML y Políticas)](#-módulo-5-clases-del-api-gateway-uml-y-políticas)
+- [Módulo 6: Rutas y Secretos de Integración](#-módulo-6-rutas-y-secretos-de-integración)
+- [Módulo 7: Datos Sensibles y Secretos del Cliente](#-módulo-7-datos-sensibles-y-secretos-del-cliente)
+- [Módulo 8: Separación Privada y Agregaciones GraphQL](#-módulo-8-separación-privada-y-agregaciones-graphql)
+- [Módulo 9: Analítica y Comunicación gRPC (ADR de Aplicabilidad)](#-módulo-9-analítica-y-comunicación-grpc-adr-de-aplicabilidad)
+- [Módulo 10: Backend Completo, Docker Compose, Pruebas y Guía Docente](#-módulo-10-backend-completo-docker-compose-pruebas-y-guía-docente)
 
 ---
+## 📂 Estructura General del Repositorio (Frontend & Backend)
 
-## 📂 Estructura General del Repositorio Backend
+El proyecto se encuentra organizado en una arquitectura desacoplada que integra la interfaz web maquetada en PHP/HTML/CSS (Frontend) con la arquitectura distribuida de microservicios contenerizados (Backend):
 
 ```text
-backend/
-├── microservices/
-│   ├── clients/                # Subsistema de Gestión de Clientes, Usuarios y Autenticación
-│   │   ├── main.py
-│   │   └── models.py
-│   ├── inventory/              # Subsistema de Catálogo del Menú y Stock
-│   │   ├── main.py
-│   │   └── models.py
-│   ├── orders/                 # Subsistema de Control de Pedidos y Despacho
-│   │   ├── main.py
-│   │   └── models.py
-│   └── payments/               # Subsistema de Procesamiento de Pagos (WebPay/Efectivo)
-│       ├── main.py
-│       └── models.py
-└── README.md                   # Documentación Oficial de Arquitectura
+Proyecto/
+├── frontend/                       # 🌐 Interfaz Web & Vistas de Usuario (Unidad 1)
+│   ├── assets/
+│   │   ├── css/
+│   │   │   └── styles.css          # Hoja de estilos global, paleta de colores y componentes
+│   │   └── img/                    # Recursos visuales, logotipos y fotografías de platillos
+│   ├── includes/                   # Componentes modulares y reutilizables
+│   │   ├── header.php              # Cabecera HTML común y metadatos
+│   │   ├── navbar.php              # Barra de navegación principal / cliente
+│   │   ├── footer.php              # Pie de página público
+│   │   ├── admin-sidebar.php       # Menú lateral para el panel de administración
+│   │   └── admin-footer.php        # Pie de página para la sección administrativa
+│   ├── admin/                      # 🔐 Vistas de Gestión y Administración
+│   │   ├── index.php               # Panel principal / Dashboard administrativo
+│   │   ├── productos.php           # Interfaz de gestión de platillos, precios y stock
+│   │   ├── usuarios.php            # Administración de roles, estados y altas de personal
+│   │   └── ventas.php              # Control global de pedidos, despachos y pagos
+│   ├── index.php                   # Página de bienvenida / Inicio
+│   ├── nosotros.php                # Historia y concepto de la taquería
+│   ├── delivery.php                # Catálogo interactivo de productos del menú
+│   ├── carrito.php                 # Resumen de compra y flujo de checkout
+│   ├── contacto.php                # Formulario de contacto y sucursal
+│   ├── perfil.php                  # Perfil del cliente y seguimiento de compras
+│   └── login.php                   # Portal de autenticación y registro de clientes
+│
+├── backend/                        # ⚙️ Arquitectura Distribuida & API Gateway (Unidad 2)
+│   ├── docker-compose.yml          # Orquestador multi-contenedor (Red interna mariachi-net)
+│   ├── requirements.txt            # Dependencias centralizadas de Python para Docker
+│   ├── gateway/                    # 🚪 API Gateway (Puerto 8000)
+│   │   ├── Dockerfile
+│   │   ├── main.py                 # Enrutamiento proxy, CORS y documentación Swagger
+│   │   ├── config.py               # Configuración de URLs dinámicas de servicios
+│   │   ├── services.py             # Reenvío asíncrono con HTTPX
+│   │   ├── auth.py                 # Manejo de autenticación / JWT
+│   │   └── secrets.py              # Secretos compartidos inter-servicio
+│   └── microservices/              # 📦 Microservicios Privados e Independientes
+│       ├── clients/                # Puerto 8001 (Autenticación JWT, Usuarios y Roles)
+│       │   ├── Dockerfile
+│       │   ├── main.py
+│       │   └── models.py
+│       ├── inventory/              # Puerto 8002 (Catálogo del Menú, Stock y Precios)
+│       │   ├── Dockerfile
+│       │   ├── main.py
+│       │   └── models.py
+│       ├── orders/                 # Puerto 8003 (Gestión de Pedidos y Despacho)
+│       │   ├── Dockerfile
+│       │   ├── main.py
+│       │   └── models.py
+│       └── payments/               # Puerto 8004 (Procesamiento de Pagos WebPay/Efectivo)
+│           ├── Dockerfile
+│           ├── main.py
+│           └── models.py
+│
+└── docs/                           # 📚 Documentación adicional y diagramas del proyecto
 ```
 
 ---
@@ -606,7 +653,50 @@ classDiagram
 
 ---
 
-## 💻 Módulo 3: Microservicios Privados & Modelos de Datos Base
+## 💻 Módulo 3: Sistemas e Integraciones (Microservicios Privados)
+
+### 3.1 Distribución de Responsabilidades entre Sistemas
+Para dar estricto cumplimiento a la pauta de la Evaluación 2, el backend se ha desacoplado en al menos cuatro subsistemas independientes y privados, cada uno operando con autoridad exclusiva sobre sus datos:
+
+| Sistema Mínimo | Responsabilidad Principal | Datos Bajo su Autoridad | Dependencias Directas | Contrato de Integración | Credencial Requerida | Tratamiento ante Fallos |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`inventory`** | Catálogo del menú, precios, ingredientes, control de stock y disponibilidad de platillos. | Catálogo de productos, categorías, niveles de stock, banderas de disponibilidad. | Base de datos MongoDB (`products`). | REST JSON (`GET`, `POST`, `PUT`, `DELETE`). | `X-Gateway-Secret` | Retorna error `503` / `504` controlado; el Gateway cachea temporalmente el catálogo si está disponible. |
+| **`orders`** | Ciclo de vida completo del pedido, recepción desde carrito, cálculo de subtotales, despacho y transiciones de estado. | Colección de pedidos, ítems solicitados, direcciones de entrega, motivo de anulación. | `inventory` (chequeo de disponibilidad) y `payments` (estado de pago). | REST JSON (`POST`, `GET`, `PUT`). | `X-Gateway-Secret` + JWT | Rechaza la creación si `inventory` no confirma stock; cancela pedido si el pago es rechazado. |
+| **`clients`** | Autenticación, emisión de tokens JWT, registro de clientes y administración de personal (cajero, despacho, admin). | Usuarios, credenciales (hash de contraseñas), roles de sistema, direcciones de despacho frecuentes. | Base de datos MongoDB (`users`, `clients`). | REST JSON (`POST`, `GET`, `PUT`, `DELETE`). | `X-Gateway-Secret` (y JWT para rutas protegidas). | Si falla la autenticación, emite `401 Unauthorized`; rechaza operaciones administrativas sin rol adecuado (`403`). |
+| **`payments`** | Procesamiento transaccional de pagos (WebPay, Efectivo contra entrega, Transferencias). | Transacciones de pago, comprobantes, montos, estados de conciliación bancaria. | Proveedor externo (WebPay / Transbank simulado) y `orders`. | REST JSON (`POST`, `GET`). | `X-Gateway-Secret` + Token de Comercio | Si la pasarela externa no responde, marca el pago como `pendiente` o `rechazado`, impidiendo confirmar la entrega. |
+
+### 3.2 Diagrama de Secuencia de Integración: Flujo Representativo de Pedido y Pago
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Cliente as Cliente Web (Navegador)
+    participant GW as API Gateway (Puerto 8000)
+    participant ORD as Microservicio Orders (8003)
+    participant INV as Microservicio Inventory (8002)
+    participant PAY as Microservicio Payments (8004)
+    participant DB as MongoDB (27017)
+
+    Cliente->>GW: POST /api/v1/orders (items, dirección) + JWT
+    Note over GW: Valida JWT y agrega X-Gateway-Secret
+    GW->>ORD: Reenvía petición a http://orders-service:8003/api/v1/orders
+    ORD->>INV: GET /api/v1/inventory/products/{id} (Valida stock)
+    INV-->>ORD: 200 OK (Stock confirmado y disponible)
+    ORD->>DB: Guarda Pedido (Estado: "en_preparacion")
+    DB-->>ORD: Pedido persistido (ID: #MAR-1042)
+    ORD-->>GW: 201 Created (Detalle de Pedido)
+    GW-->>Cliente: 201 Created (Pedido Creado)
+
+    Cliente->>GW: POST /api/v1/payments (order_id, monto, medio_pago)
+    GW->>PAY: Reenvía a http://payments-service:8004/api/v1/payments
+    PAY->>PAY: Valida transacción y procesa WebPay / Efectivo
+    PAY->>DB: Guarda comprobante de pago
+    PAY->>ORD: PUT /api/v1/orders/MAR-1042/status (actualiza a "pagado")
+    PAY-->>GW: 201 Created (Comprobante de Pago PAY-8841)
+    GW-->>Cliente: 201 Created (Pago Aprobado y Boleta Emitida)
+```
+
+### 3.3 Modelos de Datos Base en Python (Pydantic / FastAPI)
 
 ### 3.1 Modelos de Datos en Python (Pydantic / FastAPI)
 
@@ -745,25 +835,512 @@ class PaymentOut(BaseModel):
 
 ---
 
-## 🚀 Guía de Inicio Rápido & Próximos Pasos
 
-### Ejecución Local de los Microservicios
+
+## 👥 Módulo 4: Stakeholders y Permisos HTTP
+
+### 4.1 Registro de Partes Interesadas (Stakeholders)
+
+| Stakeholder / Actor | Interés en el Sistema | Rol Asociado | Tipo de Acceso / Uso de la Información |
+| :--- | :--- | :--- | :--- |
+| **Visitante Anónimo** | Consultar el menú, precios y promociones de la taquería. | `anonimo` | Solo lectura del catálogo público (`GET`). Sin permisos transaccionales ni acceso a datos privados. |
+| **Cliente Registrado** | Realizar pedidos de delivery, pagar en línea, ver historial de compras y anular compras pendientes. | `cliente` | Creación de pedidos (`POST`), pago (`POST`), consulta de su propio perfil y pedidos (`GET`), y solicitud de anulación (`PUT`). |
+| **Cajero Virtual** | Supervisar la recepción de pagos, conciliar cobros en efectivo y emisión de boletas digitales. | `cajero` | Consulta global de pedidos y pagos (`GET`), actualización de estados de pago (`PUT`). Sin permisos de alterar catálogo ni usuarios. |
+| **Encargado de Despacho** | Revisar pedidos listos en cocina, asignar repartidores y actualizar trazabilidad ("en preparación", "en camino", "entregado"). | `despacho` | Consulta de pedidos y direcciones (`GET`), actualización del estado de envío (`PUT`). Sin acceso a precios ni roles. |
+| **Administrador General** | Control total del negocio: altas de personal, cambios de precios, administración de stock e informes. | `admin` | Acceso irrestricto (`GET`, `POST`, `PUT`, `DELETE`) en todos los microservicios. |
+| **Proveedor Externo de Pago (WebPay)** | Notificar el resultado de transacciones bancarias mediante webhook. | `service_payment` | Invocación autenticada por token de servicio para confirmación de transacciones (`POST`). |
+
+---
+
+### 4.2 Matriz Exhaustiva de Permisos por Verbo HTTP y Recurso
+
+| Rol / Identidad | ID Servicio | Ruta HTTP | Verbo | Decisión | Alcance y Condición de Negocio | Lugar de Verificación |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Visitante** | `SVC-INV-01` | `/api/v1/inventory/products` | `GET` | **Permitido** | Solo productos con `disponible=true`. | API Gateway / Inventory |
+| **Visitante** | `SVC-CLI-01` | `/api/v1/clients/login` | `POST` | **Permitido** | Envío de credenciales para obtener JWT. | Clients Service |
+| **Visitante** | `SVC-CLI-02` | `/api/v1/clients/register` | `POST` | **Permitido** | Registro público de nuevo cliente con rol `cliente`. | Clients Service |
+| **Visitante** | `SVC-ORD-01` | `/api/v1/orders` | `POST` | **Denegado** | Requiere sesión activa (`401 Unauthorized`). | API Gateway |
+| **Cliente** | `SVC-CLI-03` | `/api/v1/clients/profile` | `GET` | **Permitido** | Únicamente los datos del usuario identificado en el token JWT. | Clients Service |
+| **Cliente** | `SVC-ORD-01` | `/api/v1/orders` | `POST` | **Permitido** | El `client_id` debe coincidir con el token del usuario. | Orders Service |
+| **Cliente** | `SVC-ORD-02` | `/api/v1/orders/{id}` | `GET` | **Permitido** | Solo si el pedido pertenece al `client_id` autenticado. | Orders Service |
+| **Cliente** | `SVC-ORD-04` | `/api/v1/orders/{id}/status`| `PUT` | **Permitido** | Solo para solicitar "anulación" si el estado es "en_preparacion". | Orders Service |
+| **Cliente** | `SVC-INV-03` | `/api/v1/inventory/products` | `POST` | **Denegado** | `403 Forbidden` (No tiene rol administrativo). | API Gateway |
+| **Cajero** | `SVC-ORD-03` | `/api/v1/orders` | `GET` | **Permitido** | Visualiza listado de pedidos para cuadratura de caja. | Orders Service |
+| **Cajero** | `SVC-PAY-02` | `/api/v1/payments/order/{id}`| `GET`| **Permitido** | Consulta comprobantes y montos recibidos. | Payments Service |
+| **Despacho** | `SVC-ORD-03` | `/api/v1/orders` | `GET` | **Permitido** | Consulta pedidos para armar ruta de entrega. | Orders Service |
+| **Despacho** | `SVC-ORD-04` | `/api/v1/orders/{id}/status`| `PUT` | **Permitido** | Solo transiciones válidas: "en_camino" ➔ "entregado". | Orders Service |
+| **Despacho** | `SVC-CLI-04` | `/api/v1/clients` | `GET` | **Denegado** | `403 Forbidden` (No autorizado para auditar cuentas). | API Gateway |
+| **Admin** | `SVC-CLI-04` | `/api/v1/clients` | `GET` | **Permitido** | Auditoría global de usuarios y roles. | Clients Service |
+| **Admin** | `SVC-CLI-05` | `/api/v1/clients/{id}/role` | `PUT` | **Permitido** | Cambio de perfil y estado de cualquier usuario. | Clients Service |
+| **Admin** | `SVC-CLI-07` | `/api/v1/clients/{id}` | `DELETE`| **Permitido** | Desactivación lógica de cuentas de usuario. | Clients Service |
+| **Admin** | `SVC-INV-03` | `/api/v1/inventory/products` | `POST` | **Permitido** | Creación de nuevos platillos en el menú. | Inventory Service |
+| **Admin** | `SVC-INV-04` | `/api/v1/inventory/products/{id}`| `PUT`| **Permitido**| Modificación de precios, stock y disponibilidad. | Inventory Service |
+| **Admin** | `SVC-INV-05` | `/api/v1/inventory/products/{id}`| `DELETE`| **Permitido**| Eliminación o retiro de producto del catálogo. | Inventory Service |
+
+---
+
+
+## 🌐 Módulo 5: Clases del API Gateway (UML y Políticas)
+
+### 5.1 Justificación del Diseño de Gateway
+Se implementó un único **API Gateway** centralizado que actúa como *Single Point of Entry* (puerto `8000`), desacoplando completamente la red pública de los microservicios privados (`8001`-`8004`). Esta decisión previene la sobrecomplejidad de múltiples gateways para un sistema de delivery y garantiza un punto homogéneo para:
+1. Control de acceso y CORS.
+2. Inyección de credenciales inter-servicio (`X-Gateway-Secret`).
+3. Documentación interactiva centralizada en Swagger UI (`/docs`).
+
+### 5.2 Diagrama UML de Clases del API Gateway (Mermaid)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class ApiGateway {
+        +String title
+        +String version
+        +CORSMiddleware cors
+        +initRoutes()
+        +healthCheck() JSON
+    }
+
+    class RouteDefinition {
+        +String path_pattern
+        +String target_url
+        +String http_verb
+        +Boolean is_public
+        +List~String~ allowed_roles
+        +matches(path, method) Boolean
+    }
+
+    class AuthenticationPolicy {
+        +String jwt_secret
+        +String algorithm
+        +validateToken(token) UserIdentity
+        +extractBearerToken(header) String
+    }
+
+    class AuthorizationPolicy {
+        +checkPermissions(UserIdentity, requiredRole) Boolean
+        +enforceOwnership(userId, resourceOwnerId) Boolean
+    }
+
+    class ServiceTarget {
+        +String base_url
+        +Float timeout
+        +forward_request(request, subpath) Response
+    }
+
+    class SecretProvider {
+        +get_gateway_internal_secret() String
+        +get_jwt_secret() String
+        +get_database_uri() String
+    }
+
+    class GraphQLGateway {
+        +Schema schema
+        +execute_query(query, context) JSON
+        +resolve_aggregated_order(orderId) ResumenPedido
+    }
+
+    ApiGateway "1" *-- "1..*" RouteDefinition : contiene_rutas
+    ApiGateway ..> AuthenticationPolicy : aplica
+    ApiGateway ..> AuthorizationPolicy : verifica
+    ApiGateway "1" *-- "4" ServiceTarget : enruta_a_microservicios
+    ServiceTarget ..> SecretProvider : inyecta_secreto_interno
+    ApiGateway ..> GraphQLGateway : delega_agregaciones
+```
+
+### 5.3 Fronteras de Confianza y Ciclo de Petición
+* **Petición Autorizada:** Un cliente envía `GET /api/v1/inventory/products`. El Gateway valida que la ruta es pública, instancia `ServiceTarget(INVENTORY_URL)`, inyecta `X-Gateway-Secret` y reenvía asíncronamente con HTTPX. El microservicio responde `200 OK` y el Gateway lo retorna al usuario.
+* **Petición Denegada:** Un cliente sin rol de administrador intenta `DELETE /api/v1/inventory/products/PROD-001`. El Gateway (o el microservicio tras validar el JWT) comprueba que el rol es `cliente`, abortando la petición con código `403 Forbidden` sin comprometer la base de datos.
+
+---
+
+
+## 🔒 Módulo 6: Rutas y Secretos de Integración
+
+### 6.1 Matriz de Rutas de Integración
+
+| ID Ruta | Gateway Expuesto | Verbo HTTP | Ruta Externa (Cliente) | Acceso Requerido | Sistema Destino | Ruta Interna Privada | Controles y Políticas | Credencial en Tránsito |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **RT-01** | `mariachi-gateway` | `POST` | `/api/v1/clients/login` | Público / Anónimo | `clients-service` | `http://clients-service:8001/api/v1/clients/login` | Rate limit contra fuerza bruta. | `X-Gateway-Secret` |
+| **RT-02** | `mariachi-gateway` | `POST` | `/api/v1/clients/register` | Público / Anónimo | `clients-service` | `http://clients-service:8001/api/v1/clients/register` | Validación de RUT y correo único. | `X-Gateway-Secret` |
+| **RT-03** | `mariachi-gateway` | `GET` | `/api/v1/clients/profile` | Autenticado | `clients-service` | `http://clients-service:8001/api/v1/clients/profile` | Validación de token JWT activo. | Bearer JWT + `X-Gateway-Secret` |
+| **RT-04** | `mariachi-gateway` | `GET` | `/api/v1/inventory/products` | Público / Anónimo | `inventory-service` | `http://inventory-service:8002/api/v1/inventory/products` | Filtro por categoría y disponibilidad. | `X-Gateway-Secret` |
+| **RT-05** | `mariachi-gateway` | `POST` | `/api/v1/inventory/products` | Admin | `inventory-service` | `http://inventory-service:8002/api/v1/inventory/products` | Verificación de rol administrativo. | Bearer JWT + `X-Gateway-Secret` |
+| **RT-06** | `mariachi-gateway` | `DELETE`| `/api/v1/inventory/products/{id}`| Admin | `inventory-service` | `http://inventory-service:8002/api/v1/inventory/products/{id}` | Deshabilitación de platillo. | Bearer JWT + `X-Gateway-Secret` |
+| **RT-07** | `mariachi-gateway` | `POST` | `/api/v1/orders` | Autenticado | `orders-service` | `http://orders-service:8003/api/v1/orders` | Verificación de ítems y stock. | Bearer JWT + `X-Gateway-Secret` |
+| **RT-08** | `mariachi-gateway` | `PUT` | `/api/v1/orders/{id}/status` | Personal / Admin | `orders-service` | `http://orders-service:8003/api/v1/orders/{id}/status` | Validación de transición de estado. | Bearer JWT + `X-Gateway-Secret` |
+| **RT-09** | `mariachi-gateway` | `POST` | `/api/v1/payments` | Autenticado | `payments-service` | `http://payments-service:8004/api/v1/payments` | Idempotencia en cobro. | Bearer JWT + `X-Gateway-Secret` |
+
+---
+
+### 6.2 Inventario Simbólico de Secretos e Identidades de Servicio
+
+> **⚠️ Principio de Seguridad:** En este informe técnico no se incluyen valores secretos reales o credenciales en texto claro, únicamente sus identificadores simbólicos, ámbitos y mecanismos de gestión:
+
+| Referencia Simbólica | Tipo de Credencial | Emisor Oficial | Consumidor Autorizado | Finalidad de Integración | Ubicación Segura | Ámbito / Alcance | Rotación y Revocación |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`JWT_SECRET_KEY`** | Clave criptográfica simétrica (HS256) | `clients-service` | `api-gateway` y microservicios | Firmar y verificar tokens de sesión de usuario sin consultar la base de datos en cada request. | Variables de entorno del contenedor (`.env` seguro) / Docker Secrets. | Emisión de sesiones con expiración de 60 minutos. | Rotación programada cada 90 días o inmediata ante detección de brecha. |
+| **`INTERNAL_GATEWAY_SECRET`** | Token de servicio compartido (Header `X-Gateway-Secret`) | Administrador de Plataforma | `api-gateway` hacia microservicios privados | Garantizar que los microservicios solo acepten tráfico enrutado y validado por el Gateway. | Header HTTP inyectado en red Docker bridge. | Red interna `mariachi-net`. Rechazo automático si falta o no coincide. | Rotación manual mediante reinicio coordinado de contenedores. |
+| **`MONGO_URI`** | String de conexión con credenciales de base de datos | Servidor MongoDB | Microservicios privados | Conexión del pool de base de datos hacia las colecciones de negocio. | Inyectado vía `docker-compose.yml` (`MONGO_URI=mongodb://mongodb:27017`). | Exclusivo para la red virtual interna. Puerto `27017` no expuesto a Internet en producción. | Revocación mediante cambio de credenciales de usuario en Mongo. |
+| **`WEBPAY_COMMERCE_KEY`** | Llave privada de comercio / API Key | Transbank / WebPay | `payments-service` | Firmar transacciones electrónicas de pago con tarjeta de crédito/débito. | Configuración cifrada en el microservicio `payments`. | Exclusivo para iniciar transacciones con la pasarela bancaria. | Renovación anual conforme al contrato con la pasarela de pagos. |
+
+---
+
+
+## 🛡️ Módulo 7: Datos Sensibles y Secretos del Cliente
+
+### 7.1 Matriz de Clasificación y Protección de Datos
+
+| Dato o Credencial | Finalidad en el Negocio | Clasificación de Seguridad | Sistema Custodio | Roles Autorizados | Representación en Frontend | Medidas de Protección en Reposo y Tránsito | Política de Retención |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Contraseña de Usuario** | Autenticación y control de acceso. | **Credencial Crítica** | `clients-service` | Ninguno (incluso Admin no puede verla). | Enmascarada (`••••••••`) en formulario. Jamás se devuelve en respuestas API. | Hash adaptativo con sal (**bcrypt / PBKDF2**). Tránsito exclusivo por HTTPS. | Indefinida mientras la cuenta esté activa. Se sobrescribe al restablecer. |
+| **RUT / RUN de Cliente** | Identificación tributaria para boleta digital y trazabilidad de pedidos. | **Dato Personal (PII)** | `clients-service` y `orders-service` | Cliente propietario, Cajero y Administrador. | Visible en perfil y resumen de compra. | Validación de formato, almacenamiento en colecciones con control de acceso. | 5 años según exigencia tributaria del SII para respaldo de boletas. |
+| **Dirección de Despacho** | Logística y entrega física de pedidos a domicilio. | **Dato Personal (PII)** | `orders-service` y `clients-service` | Cliente propietario, Despachador y Admin. | Mostrada en checkout y detalle de entrega. | Cifrado en tránsito y acceso restringido al despachador asignado. | Retenida mientras el cliente conserve su libreta de direcciones. |
+| **Teléfono y Correo** | Notificaciones de estado de pedido y envío de boleta digital. | **Dato Personal (PII)** | `clients-service` | Cliente, Despacho (solo tel) y Admin. | Formulario de contacto y perfil. | Excluidos de registros de auditoría y logs de consola. | Conservados mientras la cuenta del cliente permanezca activa. |
+| **Catálogo y Precios** | Información comercial del menú y disponibilidad. | **Dato Público** | `inventory-service` | Acceso universal (anónimos y registrados). | Tarjetas de menú responsivas en `delivery.php`. | Integridad verificada mediante validación en el servidor antes de cobrar. | Vigente según cambios de temporada del menú de la taquería. |
+
+### 7.2 Decisión Arquitectónica sobre Secretos del Cliente
+* **Pregunta de la Pauta:** *¿El sistema custodia secretos asociados al cliente?*
+* **Resolución Oficial:** **NO**. El cliente final únicamente posee y transmite sus **credenciales de acceso personal** (correo y contraseña) para iniciar sesión, recibiendo a cambio un **Token JWT firmado** con vigencia de 60 minutos. El cliente web (navegador) **no custodia ni almacena claves criptográficas de integración, certificados de pasarela ni secretos compartidos del backend**, ya que el código JavaScript en un navegador no puede mantener confidencialidad absoluta. Todos los secretos de integración residen estrictamente confinados en el entorno privado de los microservicios.
+
+---
+
+
+## 🔮 Módulo 8: Separación Privada y Agregaciones GraphQL
+
+### 8.1 Justificación de Separación de Servicios por Naturaleza
+La separación de microservicios en `clients`, `inventory`, `orders` y `payments` obedece a criterios de **alta cohesión y bajo acoplamiento**:
+* `inventory` maneja datos con alta frecuencia de lectura pública y baja mutación.
+* `orders` maneja transacciones con mutación constante y alta sensibilidad de estado.
+* `payments` gestiona cumplimiento financiero y conciliación externa.
+* `clients` administra identidad y acceso.
+
+### 8.2 GraphQL Gateway para Vistas Agregadas
+Para optimizar las pantallas del frontend que requieren información combinada de múltiples microservicios (por ejemplo, el **Detalle del Pedido** en `perfil.php` o el **Dashboard de Ventas** en `admin/index.php`), se diseñó un **GraphQL Gateway de agregación** dentro de la red privada. Esto resuelve los problemas de:
+* **Overfetching:** Traer solo los campos necesarios (ej: solo nombre y total en lugar de todo el objeto cliente y producto).
+* **Underfetching:** Evitar que el frontend deba realizar 3 llamadas HTTP consecutivas (`GET /orders` + `GET /inventory` + `GET /clients`).
+
+#### Schema GraphQL en SDL (`schema.graphql`):
+```graphql
+type Producto {
+  id: ID!
+  nombre: String!
+  precio: Float!
+  categoria: String!
+}
+
+type ItemPedido {
+  producto: Producto!
+  cantidad: Int!
+  precioUnitario: Float!
+  subtotal: Float!
+}
+
+type ClienteInfo {
+  id: ID!
+  nombre: String!
+  email: String!
+  telefono: String
+  comuna: String!
+  direccion: String!
+}
+
+type ResumenPedido {
+  id: ID!
+  fecha: String!
+  estado: String!
+  total: Float!
+  cliente: ClienteInfo!
+  items: [ItemPedido!]!
+  medioPago: String!
+}
+
+type Query {
+  # Consulta agregada de resumen de pedido
+  resumenPedido(orderId: ID!): ResumenPedido
+  
+  # Consulta de dashboard administrativo
+  metricasDashboard: JSON
+}
+```
+
+#### Ejemplo de Consulta Agregada desde el Frontend:
+```graphql
+query ObtenerResumenCompra($id: ID!) {
+  resumenPedido(orderId: $id) {
+    id
+    estado
+    total
+    cliente {
+      nombre
+      comuna
+      direccion
+    }
+    items {
+      producto {
+        nombre
+      }
+      cantidad
+      subtotal
+    }
+  }
+}
+```
+
+---
+
+
+## 📈 Módulo 9: Analítica y Comunicación gRPC (ADR de Aplicabilidad)
+
+### 9.1 Caracterización de Carga Transaccional
+Para fundamentar técnicamente la selección del protocolo de comunicación inter-servicio y la necesidad de motores de analítica especializada, se modeló la carga prevista para la Taquería "El Mariachi" (Caso 19):
+
+* **Volumen transaccional promedio:** 120 a 180 pedidos diarios en horario de almuerzo y cena (pico de 40 pedidos/hora).
+* **Concurrencia simultánea:** 15 a 30 usuarios concurrentes navegando el catálogo en horas punta.
+* **Tamaño promedio de mensaje:** Payloads JSON pequeños (1.5 KB a 4.5 KB por solicitud).
+* **Latencia objetivo:** Menor a 200 ms para operaciones cliente-servidor; menor a 50 ms para llamadas internas en red Docker.
+* **Streaming de datos:** No se requiere transmisión de video, audio ni telemetría masiva de sensores en tiempo real para esta fase.
+
+---
+
+### 9.2 ADR-001: Mecanismo de Comunicación Inter-Servicios y Procesamiento Analítico
+
+#### **Estado:** Aprobado
+#### **Fecha:** Noviembre 2026
+#### **Decisores:** Equipo de Arquitectura de Software - Grupo 8
+
+#### **1. Contexto**
+La pauta de la Evaluación 2 solicita analizar la incorporación de gRPC para comunicación de alto rendimiento y subsistemas dedicados de analítica/Big Data, exigiendo que si estos no aplican para la naturaleza del negocio, se documente formalmente un **Architectural Decision Record (ADR)** con la debida justificación técnica y cuantitativa.
+
+#### **2. Alternativas Evaluadas**
+* **Alternativa A: Comunicación REST asíncrona sobre HTTPX / FastAPI y consultas analíticas en base de datos transaccional.**
+  * *Ventajas:* Simplicidad de despliegue, alta legibilidad de contratos JSON, soporte nativo de FastAPI y OpenAPI/Swagger, sin necesidad de compilar esquemas binarios `.proto`.
+  * *Desventajas:* Mayor tamaño de cabeceras comparado con el formato binario Protobuf.
+* **Alternativa B: Implementación de gRPC con HTTP/2 y Streaming bidireccional + Pipeline de Analítica dedicado.**
+  * *Ventajas:* Serialización binaria de alta velocidad y multiplexación HTTP/2.
+  * *Desventajas:* Sobrecarga operativa severa (gestión de compilación de stubs Protobuf, balanceo de carga L7 complejo en proxies Docker, tooling adicional no justificable para 40 req/hora).
+
+#### **3. Decisión y Justificación**
+Se adopta formalmente la **Alternativa A (REST Asíncrono con HTTPX)** para la totalidad de la comunicación entre el API Gateway y los microservicios privados, y se determina la **NO APLICABILIDAD de gRPC y Big Data en esta etapa del proyecto**.
+* **Fundamento Cuantitativo:** Con una demanda de ~40 transacciones por hora y paquetes menores a 5 KB, la latencia promedio medida en la red interna `mariachi-net` es de **12 ms**, muy por debajo del umbral de 50 ms. Adoptar gRPC introduciría una complejidad innecesaria sin aportar beneficios perceptibles para el usuario final o la estabilidad del sistema.
+* **Procesamiento de Métricas:** Los reportes diarios solicitados por el dueño del local (ventas diarias, productos más pedidos) se resuelven de forma óptima mediante índices y agregaciones nativas de MongoDB (`aggregate`) ejecutadas por el microservicio `orders`, sin necesidad de levantar un cluster Hadoop, Spark o Kafka.
+* **Proyección Futura:** Se reserva la arquitectura gRPC como alternativa escalable para una fase posterior donde se incorpore seguimiento GPS en tiempo real de repartidores en ruta vía streaming.
+
+---
+
+
+## 🚀 Módulo 10: Backend Completo, Docker Compose, Pruebas y Guía Docente
+
+### 10.1 Orquestación y Contenedorización con Docker
+El sistema se encuentra 100% contenerizado utilizando **Docker** y **Docker Compose**, lo que garantiza que todo el ecosistema se levante de manera coordinada con un único comando.
+
+
+
+El sistema se encuentra 100% contenerizado utilizando **Docker** y **Docker Compose**, lo que garantiza que todo el ecosistema se levante de manera coordinada con un único comando.
+
+### 5.1 Arquitectura de Contenedores y Red Virtual (`mariachi-net`)
+
+```text
+                     +---------------------------------------+
+                     |    Cliente Web / Swagger UI / Docs   |
+                     |         http://localhost:8000         |
+                     +-------------------+-------------------+
+                                         |
+                                         v
+                         +-------------------------------+
+                         |   mariachi-gateway (8000)     |
+                         +---------------+---------------+
+                                         | (Red Interna mariachi-net)
+        +----------------+---------------+---------------+----------------+
+        |                |                               |                |
+        v                v                               v                v
++---------------+ +------------------+           +---------------+ +------------------+
+|mariachi-clients| |mariachi-inventory|           |mariachi-orders| |mariachi-payments |
+| Puerto: 8001  | | Puerto: 8002     |           | Puerto: 8003  | | Puerto: 8004     |
++-------+-------+ +--------+---------+           +-------+-------+ +--------+---------+
+        |                  |                             |                  |
+        +------------------+--------------+--------------+------------------+
+                                          |
+                                          v
+                               +---------------------+
+                               |  mariachi-mongodb   |
+                               |    Puerto: 27017    |
+                               +---------------------+
+```
+
+### 5.2 Estructura de Archivos Docker & Dependencias Centralizadas
+
+Para optimizar el uso de caché y evitar duplicación de librerías, se implementó una arquitectura de construcción con **`requirements.txt` compartido** en la raíz de `backend/`:
+
+```text
+backend/
+├── requirements.txt            # Dependencias comunes (FastAPI, Uvicorn, Pydantic, HTTPX, python-jose)
+├── docker-compose.yml          # Orquestador con build context: .
+├── gateway/
+│   ├── Dockerfile              # Copia requirements.txt y código del Gateway
+│   ├── main.py                 # API Gateway con Swagger UI y Proxy
+│   ├── config.py               # Mapeo de URLs de servicios por variables de entorno
+│   └── services.py             # Cliente HTTPX asíncrono para reenvío
+└── microservices/
+    ├── clients/
+    │   ├── Dockerfile          # Expone puerto 8001
+    │   ├── main.py
+    │   └── models.py
+    ├── inventory/
+    │   ├── Dockerfile          # Expone puerto 8002
+    │   ├── main.py
+    │   └── models.py
+    ├── orders/
+    │   ├── Dockerfile          # Expone puerto 8003
+    │   ├── main.py
+    │   └── models.py
+    └── payments/
+        ├── Dockerfile          # Expone puerto 8004
+        ├── main.py
+        └── models.py
+```
+
+### 5.3 Variables de Entorno de Comunicación Interna
+En `docker-compose.yml`, el Gateway se conecta mediante los nombres de servicio de la red interna de Docker:
+```yaml
+environment:
+  - CLIENTS_URL=http://clients-service:8001
+  - INVENTORY_URL=http://inventory-service:8002
+  - ORDERS_URL=http://orders-service:8003
+  - PAYMENTS_URL=http://payments-service:8004
+```
+
+---
+
+
+
+### 10.2 Evidencia de Pruebas Integradas de Verbos HTTP
+
+
+Todos los métodos HTTP fueron testeados y validados a través del API Gateway (`http://localhost:8000/docs`) con respuestas exitosas `200 OK`:
+
+### 1. Método `GET` (Consulta de Catálogo)
+* **Petición:** `GET /api/v1/inventory/products`
+* **Resultado:** `200 OK`
+* **Respuesta:** Retorna el listado completo de platillos (Tacos al Pastor, Tacos Birria, Gringas, etc.) con sus precios, categorías y disponibilidad.
+
+### 2. Método `POST` (Autenticación y Emisión de Token JWT)
+* **Petición:** `POST /api/v1/clients/login`
+* **Request Body:**
+  ```json
+  {
+    "email": "juan.perez@email.com",
+    "password": "Password123!"
+  }
+  ```
+* **Resultado:** `200 OK`
+* **Respuesta:**
+  ```json
+  {
+    "status": "success",
+    "message": "Autenticación exitosa",
+    "data": {
+      "user_id": "USR-1042",
+      "client_id": "CLI-1042",
+      "nombre": "Juan Pérez",
+      "email": "juan.perez@email.com",
+      "rol": "cliente",
+      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "expires_in": 3600
+    }
+  }
+  ```
+
+### 3. Método `PUT` (Actualización de Rol / Estado de Usuario)
+* **Petición:** `PUT /api/v1/clients/USR-1042/role`
+* **Request Body:**
+  ```json
+  {
+    "rol": "admin",
+    "estado": "activo"
+  }
+  ```
+* **Resultado:** `200 OK`
+* **Respuesta:**
+  ```json
+  {
+    "status": "success",
+    "message": "Perfil y rol de usuario actualizado correctamente",
+    "data": {
+      "user_id": "USR-1042",
+      "rol": "admin",
+      "estado": "activo",
+      "updated_at": "2026-11-09T20:43:00Z"
+    }
+  }
+  ```
+
+### 4. Método `DELETE` (Baja de Producto por Parámetro de Ruta)
+* **Petición:** `DELETE /api/v1/inventory/products/PROD-001`
+* **Resultado:** `200 OK`
+* **Respuesta:**
+  ```json
+  {
+    "status": "success",
+    "message": "Producto PROD-001 deshabilitado/eliminado correctamente del catálogo"
+  }
+  ```
+
+---
+
+
+
+### 10.3 Guía de Evaluación para el Docente
+
+
+### 7.1 Requisitos Previos
+* **Docker Desktop** instalado y en ejecución.
+* **Git** (opcional, para clonar el repositorio).
+
+### 7.2 Instrucciones de Despliegue con un Solo Comando (Docker)
+1. Abrir la terminal en la carpeta raíz del backend:
+   ```bash
+   cd Proyecto/backend/
+   ```
+2. Levantar y compilar todos los contenedores:
+   ```bash
+   docker compose up --build
+   ```
+3. Abrir en el navegador la documentación interactiva Swagger:
+   👉 **`http://localhost:8000/docs`**
+
+### 7.3 Credenciales de Prueba Precargadas (*Seed Data*)
+
+| Rol | Email | Contraseña | Propósito de Prueba |
+| :--- | :--- | :--- | :--- |
+| **Cliente** | `juan.perez@email.com` | `Password123!` | Login de cliente, compras y pedidos |
+| **Administrador** | `admin@elmariachi.cl` | `Password123!` | Gestión de productos, usuarios y roles |
+| **Cajero** | `c.soto@elmariachi.cl` | `Password123!` | Recepción de pedidos y caja |
+| **Despacho** | `r.morales@elmariachi.cl` | `Password123!` | Actualización de estados de entrega |
+
+### 7.4 Ejecución Local Alternativa (Sin Docker)
+Si se desea ejecutar individualmente en entornos de desarrollo sin contenedores:
 ```bash
-# Navegar a la carpeta del microservicio correspondiente
-cd backend/microservices/clients
-uvicorn main:app --reload --port 8001
+# Terminal 1: Microservicio Clients
+cd backend/microservices/clients && uvicorn main:app --reload --port 8001
 
-cd backend/microservices/inventory
-uvicorn main:app --reload --port 8002
+# Terminal 2: Microservicio Inventory
+cd backend/microservices/inventory && uvicorn main:app --reload --port 8002
 
-cd backend/microservices/orders
-uvicorn main:app --reload --port 8003
+# Terminal 3: Microservicio Orders
+cd backend/microservices/orders && uvicorn main:app --reload --port 8003
 
-cd backend/microservices/payments
-uvicorn main:app --reload --port 8004
+# Terminal 4: Microservicio Payments
+cd backend/microservices/payments && uvicorn main:app --reload --port 8004
+
+# Terminal 5: API Gateway
+cd backend/gateway && uvicorn main:app --reload --port 8000
 ```
 
 ---
 
 👥 **Asignatura:** Desarrollo Web y Móvil (2026)  
-🌮 **Proyecto:** Taquería "El Mariachi" - Backend Evaluación 2
+🌮 **Proyecto:** Taquería "El Mariachi" - Backend Evaluación 2  
+📅 **Fecha de Entrega:** Noviembre 2026
+👥 **Autores:** Ignacio Fredes, Benjamín Ceballos

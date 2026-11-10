@@ -1301,7 +1301,7 @@ Todos los métodos HTTP fueron testeados y validados a través del API Gateway (
 ### 7.2 Instrucciones de Despliegue con un Solo Comando (Docker)
 1. Abrir la terminal en la carpeta raíz del backend:
    ```bash
-   cd backend/
+   cd Proyecto/backend/
    ```
 2. Levantar y compilar todos los contenedores:
    ```bash

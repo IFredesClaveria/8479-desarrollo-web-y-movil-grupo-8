@@ -49,3 +49,12 @@ function checkSessionNavbar() {
 function formatCLP(amount){
     return new Intl.NumberFormat('es-CL', {style: 'currency', currency: 'CLP'}).format(amount);   
 }
+
+// Función global para el Logout
+function logout() {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user_name');
+    localStorage.removeItem('user_role');
+
+    window.location.href = 'index.php';
+}

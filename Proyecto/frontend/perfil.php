@@ -68,9 +68,9 @@ include 'includes/navbar.php';
                         <button class="btn btn-outline-mariachi font-weight-bold rounded-pill" data-bs-toggle="modal" data-bs-target="#modalEditarPerfil">
                             <i class="bi bi-pencil-square me-2"></i>Editar Mis Datos
                         </button>
-                        <a href="login.php?action=logout" class="btn btn-outline-danger font-weight-bold rounded-pill">
+                        <button type="button" onclick="logout()" class="btn btn-outline-danger font-weight-bold rounder-pill">
                             <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
-                        </a>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -258,5 +258,7 @@ include 'includes/navbar.php';
         </div>
     </div>
 </div>
+
+<script src="assets/js/main.js"></script>
 
 <?php include 'includes/footer.php'; ?>

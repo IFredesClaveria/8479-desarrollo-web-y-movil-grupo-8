@@ -8,47 +8,6 @@ include 'includes/navbar.php';
 // Determinar pestaña activa mediante parámetro GET
 $action = isset($_GET['action']) ? $_GET['action'] : 'login';
 
-// Mensajes de feedback simulados
-$mensajeExito = '';
-$mensajeError = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $tipoForm = isset($_POST['tipo_form']) ? $_POST['tipo_form'] : '';
-
-    if ($tipoForm === 'login') {
-        $email = trim($_POST['email']);
-        $password = trim($_POST['password']);
-
-        if (!empty($email) && !empty($password)) {
-            // Simulación de autenticación (CU1) - El backend valida credenciales y determina el rol automáticamente
-            $mensajeExito = "¡Bienvenido a El Mariachi! Has iniciado sesión correctamente con el correo <strong>" . htmlspecialchars($email) . "</strong>.";
-        } else {
-            $mensajeError = "Por favor, completa todos los campos para iniciar sesión.";
-        }
-    } elseif ($tipoForm === 'registro') {
-        $nombre = trim($_POST['nombre']);
-        $rut = trim($_POST['rut']);
-        $email = trim($_POST['email']);
-        $telefono = trim($_POST['telefono']);
-        $comuna = $_POST['comuna'];
-        $direccion = trim($_POST['direccion']);
-        $pass1 = $_POST['pass1'];
-        $pass2 = $_POST['pass2'];
-        $rol = 'cliente'; // El registro público asigna obligatoriamente el perfil de Cliente
-
-        if ($pass1 !== $pass2) {
-            $mensajeError = "Las contraseñas no coinciden. Inténtalo de nuevo.";
-            $action = 'register';
-        } elseif (!empty($nombre) && !empty($email) && !empty($direccion)) {
-            // Simulación de registro exitoso (CU3)
-            $mensajeExito = "¡Registro completado con éxito, <strong>" . htmlspecialchars($nombre) . "</strong>! Tu cuenta ha sido creada con el perfil de <strong>Cliente</strong>. Ahora puedes iniciar sesión.";
-            $action = 'login';
-        } else {
-            $mensajeError = "Por favor, completa todos los campos obligatorios del registro.";
-            $action = 'register';
-        }
-    }
-}
 ?>
 
 <div class="container py-5">
@@ -65,19 +24,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <!-- Alertas de Feedback -->
-            <?php if (!empty($mensajeExito)): ?>
+            <div id="alertContainer">
                 <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
                     <i class="bi bi-check-circle-fill me-2 fs-5"></i> <?php echo $mensajeExito; ?>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
-            <?php endif; ?>
+            </div>
 
-            <?php if (!empty($mensajeError)): ?>
+            <div id="alertContainer">
                 <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
                     <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i> <?php echo $mensajeError; ?>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
-            <?php endif; ?>
+            </div>
 
             <!-- Tarjeta Principal -->
             <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
@@ -103,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         <!-- PESTAÑA 1: INICIAR SESIÓN -->
                         <div class="tab-pane fade <?php echo ($action === 'login') ? 'show active' : ''; ?>" id="login-pane" role="tabpanel" aria-labelledby="login-tab">
-                            <form action="login.php?action=login" method="POST" id="formLoginMain">
+                            <form id="formLoginMain">
                                 <input type="hidden" name="tipo_form" value="login">
 
                                 <div class="mb-3">
@@ -132,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         <!-- PESTAÑA 2: REGISTRO DE CLIENTE -->
                         <div class="tab-pane fade <?php echo ($action === 'register') ? 'show active' : ''; ?>" id="register-pane" role="tabpanel" aria-labelledby="register-tab">
-                            <form action="login.php?action=register" method="POST" id="formRegistroMain">
+                            <form id="formRegistroMain">
                                 <input type="hidden" name="tipo_form" value="registro">
 
                                 <div class="row g-3">

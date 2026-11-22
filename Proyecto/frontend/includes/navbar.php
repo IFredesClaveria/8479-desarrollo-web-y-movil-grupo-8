@@ -56,7 +56,7 @@
                 
                 <!-- Botón de Acceso (Modal de Login CU1) -->
                 <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-                    <button class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#loginModal">
+                    <button id="nav-auth-btn" class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#loginModal">
                         <i class="bi bi-person-circle me-1"></i> Iniciar Sesión
                     </button>
                 </li>

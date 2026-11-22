@@ -32,8 +32,15 @@ function checkSessionNavbar() {
 
     if(token && userName && authBtn) {
         authBtn.innerHTML = `<i class = "bi bi-person-circle me-1"></i> ${userName}`;
-        authBtn.href = 'perfil.php';
+        authBtn.classList.remove('btn-gold', 'text-dark');
+        authBtn.classList.add('btn-light', 'text-mariachi', 'fw-bold');
+
         authBtn.removeAttribute('data-bs-toggle');
+        authBtn.removeAttribute('dara-bs-target');
+
+        authBtn.onclick = function() {
+            window.location.href = 'perfil.php';
+        };
     }
 }
 

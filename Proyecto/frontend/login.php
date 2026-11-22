@@ -24,19 +24,7 @@ $action = isset($_GET['action']) ? $_GET['action'] : 'login';
             </div>
 
             <!-- Alertas de Feedback -->
-            <div id="alertContainer">
-                <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
-                    <i class="bi bi-check-circle-fill me-2 fs-5"></i> <?php echo $mensajeExito; ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            </div>
-
-            <div id="alertContainer">
-                <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i> <?php echo $mensajeError; ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            </div>
+            <div id="alertContainer"></div>
 
             <!-- Tarjeta Principal -->
             <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
@@ -188,5 +176,9 @@ $action = isset($_GET['action']) ? $_GET['action'] : 'login';
     </div>
 </div>
 
+<script src="assets/js/main.js"></script>
+<script src="assets/js/login.js"></script>
+
 <?php include 'includes/footer.php'; ?>
+
 

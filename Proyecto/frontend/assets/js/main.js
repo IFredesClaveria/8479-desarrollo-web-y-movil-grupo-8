@@ -1,5 +1,5 @@
 
-const API\_BASE\_URL = 'http://localhost:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 
 document.addEventListener('DOMContentLoaded', () => {
     console.log('El Mariachi Frontend listo.');

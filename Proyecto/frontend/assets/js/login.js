@@ -1,6 +1,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     const formLogin = document.getElementById('formLoginMain');
+    const alertContainer = document.getElementById('alertContainer');
 
     if(formLogin) {
         formLogin.addEventListener('submit', async function(e) {
@@ -13,9 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 //Petición al API Gateway (puerto 8000)
                 const response = await fetch(`${API_BASE_URL}/clients/login`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                    headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({email: email, password: password})
                 });
 

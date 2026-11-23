@@ -30,17 +30,19 @@ function checkSessionNavbar() {
     const userName = localStorage.getItem('user_name');
     const authBtn = document.getElementById('nav-auth-btn');
 
-    if(token && userName && authBtn) {
+    if(authBtn){
+        if(token && userName) {
+        // Sesión activa -> Redirige a perfil.php
         authBtn.innerHTML = `<i class = "bi bi-person-circle me-1"></i> ${userName}`;
         authBtn.classList.remove('btn-gold', 'text-dark');
         authBtn.classList.add('btn-light', 'text-mariachi', 'fw-bold');
-
-        authBtn.removeAttribute('data-bs-toggle');
-        authBtn.removeAttribute('dara-bs-target');
-
-        authBtn.onclick = function() {
-            window.location.href = 'perfil.php';
+        authBtn.href = 'perfil.php';
         };
+    } else {
+        authBtn.innerHTML = `<i class="bi bi-person-circle me-1"></i> Iniciar Sesión`;
+        authBtn.classList.remove('btn-light', 'text-mariachi');
+        authBtn.classList.add('btn-gold', 'text-dark', 'fw-bold');
+        authBtn.href = 'login.php';
     }
 }
 

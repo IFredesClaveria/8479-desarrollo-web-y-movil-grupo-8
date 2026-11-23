@@ -5,6 +5,7 @@ import datetime
 import uuid
 import sys
 import os
+from pymongo import MongoClient
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
@@ -28,65 +29,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Datos de ejemplo para la evaluación
-users_db = [
-    {
-        "id": "ADM-0001",
-        "client_id": None,
-        "rut": "15.678.901-4",
-        "nombre": "Admin General",
-        "email": "admin@elmariachi.cl",
-        "telefono": "+56911112222",
-        "password": "Password123!",
-        "rol": UserRole.ADMIN,
-        "estado": UserStatus.INACTIVO,
-        "comuna": None,
-        "direccion": None,
-        "created_at": "2026-11-01T08:00:00Z"
-    },
-    {
-        "id": "USR-2001",
-        "client_id": None,
-        "rut": "19.123.456-7",
-        "nombre": "Camila Soto",
-        "email": "c.soto@elmariachi.cl",
-        "telefono": "+56933334444",
-        "password": "Password123!",
-        "rol": UserRole.CAJERO,
-        "estado": UserStatus.ACTIVO,
-        "comuna": None,
-        "direccion": None,
-        "created_at": "2026-11-02T09:30:00Z"
-    },
-    {
-        "id": "USR-3002",
-        "client_id": None,
-        "rut": "16.890.123-K",
-        "nombre": "Rodrigo Morales",
-        "email": "r.morales@elmariachi.cl",
-        "telefono": "+56955556666",
-        "password": "Password123!",
-        "rol": UserRole.DESPACHO,
-        "estado": UserStatus.ACTIVO,
-        "comuna": None,
-        "direccion": None,
-        "created_at": "2026-11-03T10:15:00Z"
-    },
-    {
-        "id": "USR-1042",
-        "client_id": "CLI-1042",
-        "rut": "18.452.109-2",
-        "nombre": "Juan Pérez",
-        "email": "juan.perez@email.com",
-        "telefono": "+56912345678",
-        "password": "Password123!",
-        "rol": UserRole.CLIENTE,
-        "estado": UserStatus.ACTIVO,
-        "comuna": "Providencia",
-        "direccion": "Av. México #1910, Dpto 402",
-        "created_at": "2026-11-06T10:00:00Z"
-    }
-]
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://mariachi-mongodb:27017")
+DB_NAME = os.getenv("MONGO_DB_NAME", "mariachi_db")
+
+client = MongoClient(MONGO_URI)
+db = client[DB_NAME]
+users_collection = db["clients"]
+
+users_collection.create_index("email", unique=True)
+users_collection.create_index("rut", unique=True)
 
 @app.get("/")
 def health_check():

@@ -31,13 +31,13 @@ $action = isset($_GET['action']) ? $_GET['action'] : 'login';
                 <div class="card-header bg-mariachi p-0 border-0">
                     <ul class="nav nav-tabs nav-justified border-0" id="authTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link font-weight-bold py-3 text-white border-0 rounded-0 <?php echo ($action === 'login') ? 'active bg-white text-mariachi fw-bold' : 'opacity-75'; ?>" 
+                           <button class="nav-link py-3 font-weight-bold border-0 rounded-0 <?php echo ($action === 'login') ? 'active' : ''; ?>"
                                     id="login-tab" data-bs-toggle="tab" data-bs-target="#login-pane" type="button" role="tab" aria-controls="login-pane" aria-selected="<?php echo ($action === 'login') ? 'true' : 'false'; ?>">
                                 <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar Sesión
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link font-weight-bold py-3 text-white border-0 rounded-0 <?php echo ($action === 'register') ? 'active bg-white text-mariachi fw-bold' : 'opacity-75'; ?>" 
+                            <button class="nav-link py-3 font-weight-bold border-0 rounded-0 <?php echo ($action === 'register') ? 'active' : ''; ?>"
                                     id="register-tab" data-bs-toggle="tab" data-bs-target="#register-pane" type="button" role="tab" aria-controls="register-pane" aria-selected="<?php echo ($action === 'register') ? 'true' : 'false'; ?>">
                                 <i class="bi bi-person-plus-fill me-2"></i>Registrarse
                             </button>

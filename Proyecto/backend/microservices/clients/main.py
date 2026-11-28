@@ -6,6 +6,8 @@ import uuid
 import sys
 import os
 from pymongo import MongoClient
+from passlib.context import CryptContext
+from jose import jwt, JWTError
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
@@ -39,6 +41,28 @@ users_collection = db["clients"]
 users_collection.create_index("email", unique=True)
 users_collection.create_index("rut", unique=True)
 
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+JWT_SECRET = os.getenv("JWT_SECRET", "mariachi-super-secret-jwt-key-2026")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+
+# Función para hashear password
+def hash_password(password: str):
+    return pwd_context.hash(password)
+
+# Función para verificar password
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    if hashed_password.startswith("$2b$") or hashed_password.startswith("$2a$"):
+        return pwd_context.verify(plain_password, hashed_password)
+    return plain_password == hashed_password
+
+# Función para emitir tokens JWT válidos
+def create_access_token(data: dict, expires_delta: int = 3600) -> str:
+    to_encode = data.copy()
+    expire = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=expires_delta)
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
 # HEALTH CHECK
 @app.get("/")
 def health_check():
@@ -68,7 +92,7 @@ def login(payload: LoginRequest, request: Request):
     print(f"🍃 [INST 5 - PERSISTENCIA] Consultando colección 'clients' en mariachi_db para email: '{payload.email}'", flush=True)
     user = users_collection.find_one({"email": {"$regex": f"^{payload.email}$", "$options": "i"}})
 
-    if not user or user["password"] != payload.password:
+    if not user or not verify_password(payload.password, user["password"]):
         print(f"❌ [AUTH SERVICE] FALLO: Credenciales inválidas para '{payload.email}'", flush=True)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -87,8 +111,14 @@ def login(payload: LoginRequest, request: Request):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="La cuenta se encuentra inactiva o suspendida."
         )
+
+    token_payload = {
+        "sub": user["id"],
+        "email": user["email"],
+        "rol": user["rol"]
+    }
+    real_token = create_access_token(data=token_payload, expires_delta=3600)
     
-    mock_token = f"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.sub_{user['id']}_rol_{user['rol']}"
     print(f"✅ [INST 3 - AUTH SERVICE] Autenticación APROBADA | Emitido Token JWT para rol '{user['rol']}'", flush=True)
     return LoginResponse(
         status="success",
@@ -99,7 +129,7 @@ def login(payload: LoginRequest, request: Request):
             nombre=user["nombre"],
             email=user["email"],
             rol=user["rol"],
-            access_token=mock_token,
+            access_token=real_token,
             expires_in=3600
         )
     )
@@ -127,7 +157,7 @@ def register_client(payload: ClientRegister):
         "nombre": payload.nombre,
         "email": payload.email,
         "telefono": payload.telefono,
-        "password": payload.password,
+        "password": hash_password(payload.password),
         "rol": UserRole.CLIENTE,
         "estado": UserStatus.ACTIVO,
         "comuna": payload.comuna,
@@ -158,7 +188,13 @@ def get_profile(authorization: Optional[str] = Header(None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token de autorización faltante o inválido.")
     
-    user = users_collection.find_one({"rol": UserRole.CLIENTE})
+    raw_token = authorization.split(" ")[1]
+    try:
+        decoded_payload = jwt.decode(raw_token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = decoded_payload.get("sub")
+        user = users_collection.find_one({"id": user_id})
+    except JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token JWT inválido o expirado")
 
     if not user:
         raise HTTPException(
@@ -268,7 +304,7 @@ def admin_create_user(payload: AdminCreateUser):
         "nombre": payload.nombre,
         "email": payload.email,
         "telefono": payload.telefono,
-        "password": payload.password,
+        "password": hash_password(payload.password),
         "rol": payload.rol,
         "estado": UserStatus.ACTIVO,
         "comuna": None,

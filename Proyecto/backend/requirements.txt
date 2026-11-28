@@ -1,6 +1,8 @@
 fastapi
 uvicorn
 httpx
-python-jose
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt
 pydantic
 pymongo

@@ -20,6 +20,9 @@ services:
       - "8001:8001"
     environment:
       - MONGO_URI=mongodb://mongodb:27017
+      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
+      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
+      - JWT_ALGORITHM=HS256
     networks:
       - mariachi-net
     depends_on:
@@ -34,6 +37,8 @@ services:
       - "8002:8002"
     environment:
       - MONGO_URI=mongodb://mongodb:27017
+      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
+      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
     networks:
       - mariachi-net
     depends_on:
@@ -48,6 +53,8 @@ services:
       - "8003:8003"
     environment:
       - MONGO_URI=mongodb://mongodb:27017
+      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
+      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
     networks:
       - mariachi-net
     depends_on:
@@ -62,6 +69,8 @@ services:
       - "8004:8004"
     environment:
       - MONGO_URI=mongodb://mongodb:27017
+      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
+      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
     networks:
       - mariachi-net
     depends_on:
@@ -79,6 +88,9 @@ services:
       - INVENTORY_URL=http://inventory-service:8002
       - ORDERS_URL=http://orders-service:8003
       - PAYMENTS_URL=http://payments-service:8004
+      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
+      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
+      - JWT_ALGORITHM=HS256
     networks:
       - mariachi-net
     depends_on:

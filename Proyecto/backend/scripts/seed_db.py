@@ -20,7 +20,7 @@ def seed_database():
             "nombre": "Admin General",
             "email": "admin@elmariachi.cl",
             "telefono": "+56974701737",
-            "password": "admin123",
+            "password": "admin1234",
             "rol": "admin",
             "estado": "activo",
             "comuna": None,

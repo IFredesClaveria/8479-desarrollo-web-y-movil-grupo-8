@@ -14,8 +14,16 @@ class ServiceTarget:
             url += f"?{request.url.query}"
 
         headers = dict(request.headers)
-        headers["X-Gateway-Secret"] = secret_provider.get_gateway_internal_secret()
+        secret = secret_provider.get_gateway_internal_secret()
+        headers["X-Gateway-Secret"] = secret
         headers.pop("host", None)
+
+        # ================================================================= 
+        # EVIDENCIA INSTRUCCIÓN 2: API GATEWAY (Secreto y Enrutamiento) 
+        # =================================================================
+        print(f"🔒 [GATEWAY SECRETS] Solicitada clave interna a SecretProvider -> Obtenida: {secret[:4]}****", flush=True)
+        print(f"🔀 [GATEWAY ROUTER] Enrutando petición {request.method} hacia microservicio -> {url}", flush=True)
+        # =================================================================
 
         body = await request.body()
 

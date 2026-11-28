@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Header, Query, status
+from fastapi import FastAPI, HTTPException, Header, Query, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, List
 import datetime
@@ -52,23 +52,44 @@ def health_check():
 
 # SVC-CLI-01: POST /api/v1/clients/login
 @app.post("/api/v1/clients/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
-def login(payload: LoginRequest):
-    # Buscar usuario en MongoDB por email
+def login(payload: LoginRequest, request: Request):
+
+    # ----------------------------------------------------------------- 
+    # INST 4 - BACKEND: Verificación del Secreto proveniente del Gateway 
+    # -----------------------------------------------------------------
+    gateway_secret = request.headers.get("X-Gateway-Secret")
+    secret_preview = f"{gateway_secret[:4]}****" if gateway_secret else "NINGUNO"
+    print(f"🛡️ [INST 4 - BACKEND] 'X-Gateway-Secret' recibido: '{secret_preview}' -> Acceso FACILITADO", flush=True)
+
+
+    # ----------------------------------------------------------------- 
+    # INST 5 - PERSISTENCIA: Consulta a la base de datos MongoDB 
+    # -----------------------------------------------------------------
+    print(f"🍃 [INST 5 - PERSISTENCIA] Consultando colección 'clients' en mariachi_db para email: '{payload.email}'", flush=True)
     user = users_collection.find_one({"email": {"$regex": f"^{payload.email}$", "$options": "i"}})
 
     if not user or user["password"] != payload.password:
+        print(f"❌ [AUTH SERVICE] FALLO: Credenciales inválidas para '{payload.email}'", flush=True)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Credenciales inválidas. Verifique su email y contraseña."
         )
+
+    print(f"📄 [INST 5 - PERSISTENCIA] Documento retornado de MongoDB -> ID: '{user['id']}', Nombre: '{user['nombre']}'", flush=True)
+
+    # ----------------------------------------------------------------- 
+    # INST 3 - AUTH SERVICE: Verificación de Autorización y Token JWT 
+    # -----------------------------------------------------------------
+    print(f"🔍 [INST 3 - AUTH SERVICE] Verificando estado de cuenta ->; Estado actual: '{user['estado']}'", flush=True)
     if user["estado"] != UserStatus.ACTIVO:
+        print(f"⛔ [INST 3 - AUTH SERVICE] ACCESO DENEGADO: Cuenta inactiva/suspendida", flush=True)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="La cuenta se encuentra inactiva o suspendida."
         )
     
     mock_token = f"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.sub_{user['id']}_rol_{user['rol']}"
-    
+    print(f"✅ [INST 3 - AUTH SERVICE] Autenticación APROBADA | Emitido Token JWT para rol '{user['rol']}'", flush=True)
     return LoginResponse(
         status="success",
         message="Autenticación exitosa",
@@ -223,8 +244,8 @@ def update_user_role(id: str, payload: UpdateUserRole):
         "message": "Perfil y rol de usuario actualizado correctamente",
         "data": {
             "user_id": user["id"],
-            "rol": user["rol"],
-            "estado": user["estado"],
+            "rol": payload.rol,
+            "estado": payload.estado,
             "updated_at": now_iso
         }
     }

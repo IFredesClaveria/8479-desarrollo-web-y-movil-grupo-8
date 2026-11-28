@@ -239,3 +239,25 @@ body {
     color: #B45309 !important;
 }
 
+/* Estilos dinámicos para las pestañas de autenticación */
+
+#authTabs .nav-link,
+#authTabs .nav-link i {
+    color: rgba(255, 255, 255, 0.85) !important;
+    background-color: transparent !important;
+    border: none !important;
+    transition: all 0.2s ease-in-out;
+}
+
+#authTabs .nav-link:hover,
+#authTabs .nav-link:hover i {
+    color:#ffffff !important;
+}
+
+#authTabs .nav-link.active
+#authTabs .nav-link.active i {
+    background-color: #ffffff !important;
+    color: #006837 !important;
+    font-weight: bold !important;
+}
+

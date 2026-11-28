@@ -56,54 +56,11 @@
                 
                 <!-- Botón de Acceso (Modal de Login CU1) -->
                 <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-                    <button class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#loginModal">
+                    <a id="nav-auth-btn" href="login.php" class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto text-center">
                         <i class="bi bi-person-circle me-1"></i> Iniciar Sesión
-                    </button>
+                    </a>
                 </li>
             </ul>
         </div>
     </div>
 </nav>
-
-<!-- Modal de Iniciar Sesión (CU1: Acceso por Autenticación Directa) -->
-<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-mariachi text-white">
-                <h5 class="modal-title font-mariachi fs-3" id="loginModalLabel">
-                    <i class="bi bi-shield-lock me-2"></i>Acceso - El Mariachi
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4">
-                <form id="formLogin" action="login.php" method="POST">
-                    <div class="mb-3">
-                        <label for="loginEmail" class="form-label fw-bold">Correo Electrónico / Usuario</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="bi bi-envelope-fill text-muted"></i></span>
-                            <input type="email" class="form-control" id="loginEmail" name="email" placeholder="ejemplo@elmariachi.cl" required>
-                        </div>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="loginPassword" class="form-label fw-bold">Contraseña</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="bi bi-lock-fill text-muted"></i></span>
-                            <input type="password" class="form-control" id="loginPassword" name="password" placeholder="••••••••" required>
-                        </div>
-                    </div>
-
-                    <div class="d-grid gap-2 mt-4">
-                        <button type="submit" class="btn btn-mariachi btn-lg font-weight-bold">Ingresar</button>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer justify-content-center bg-light">
-                <p class="mb-0 text-muted small">
-                    ¿Aún no tienes cuenta? <a href="login.php?action=register" class="text-mariachi fw-bold">Regístrate aquí</a>
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
-

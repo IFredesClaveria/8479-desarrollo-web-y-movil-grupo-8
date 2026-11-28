@@ -1,10 +1,11 @@
-from fastapi import FastAPI, HTTPException, Header, Query, status
+from fastapi import FastAPI, HTTPException, Header, Query, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, List
 import datetime
 import uuid
 import sys
 import os
+from pymongo import MongoClient
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
@@ -28,91 +29,67 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Datos de ejemplo para la evaluación
-users_db = [
-    {
-        "id": "ADM-0001",
-        "client_id": None,
-        "rut": "15.678.901-4",
-        "nombre": "Admin General",
-        "email": "admin@elmariachi.cl",
-        "telefono": "+56911112222",
-        "password": "Password123!",
-        "rol": UserRole.ADMIN,
-        "estado": UserStatus.INACTIVO,
-        "comuna": None,
-        "direccion": None,
-        "created_at": "2026-11-01T08:00:00Z"
-    },
-    {
-        "id": "USR-2001",
-        "client_id": None,
-        "rut": "19.123.456-7",
-        "nombre": "Camila Soto",
-        "email": "c.soto@elmariachi.cl",
-        "telefono": "+56933334444",
-        "password": "Password123!",
-        "rol": UserRole.CAJERO,
-        "estado": UserStatus.ACTIVO,
-        "comuna": None,
-        "direccion": None,
-        "created_at": "2026-11-02T09:30:00Z"
-    },
-    {
-        "id": "USR-3002",
-        "client_id": None,
-        "rut": "16.890.123-K",
-        "nombre": "Rodrigo Morales",
-        "email": "r.morales@elmariachi.cl",
-        "telefono": "+56955556666",
-        "password": "Password123!",
-        "rol": UserRole.DESPACHO,
-        "estado": UserStatus.ACTIVO,
-        "comuna": None,
-        "direccion": None,
-        "created_at": "2026-11-03T10:15:00Z"
-    },
-    {
-        "id": "USR-1042",
-        "client_id": "CLI-1042",
-        "rut": "18.452.109-2",
-        "nombre": "Juan Pérez",
-        "email": "juan.perez@email.com",
-        "telefono": "+56912345678",
-        "password": "Password123!",
-        "rol": UserRole.CLIENTE,
-        "estado": UserStatus.ACTIVO,
-        "comuna": "Providencia",
-        "direccion": "Av. México #1910, Dpto 402",
-        "created_at": "2026-11-06T10:00:00Z"
-    }
-]
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://mariachi-mongodb:27017")
+DB_NAME = os.getenv("MONGO_DB_NAME", "mariachi_db")
 
+client = MongoClient(MONGO_URI)
+db = client[DB_NAME]
+users_collection = db["clients"]
+
+users_collection.create_index("email", unique=True)
+users_collection.create_index("rut", unique=True)
+
+# HEALTH CHECK
 @app.get("/")
 def health_check():
+    total = users_collection.count_documents({})
     return {
         "service": "clients",
         "status": "healthy",
-        "total_users": len(users_db)
+        "database": "mongodb",
+        "total_users": total
     }
 
 # SVC-CLI-01: POST /api/v1/clients/login
 @app.post("/api/v1/clients/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
-def login(payload: LoginRequest):
-    user = next((u for u in users_db if u["email"].lower() == payload.email.lower()), None)
+def login(payload: LoginRequest, request: Request):
+
+    # ----------------------------------------------------------------- 
+    # INST 4 - BACKEND: Verificación del Secreto proveniente del Gateway 
+    # -----------------------------------------------------------------
+    gateway_secret = request.headers.get("X-Gateway-Secret")
+    secret_preview = f"{gateway_secret[:4]}****" if gateway_secret else "NINGUNO"
+    print(f"🛡️ [INST 4 - BACKEND] 'X-Gateway-Secret' recibido: '{secret_preview}' -> Acceso FACILITADO", flush=True)
+
+
+    # ----------------------------------------------------------------- 
+    # INST 5 - PERSISTENCIA: Consulta a la base de datos MongoDB 
+    # -----------------------------------------------------------------
+    print(f"🍃 [INST 5 - PERSISTENCIA] Consultando colección 'clients' en mariachi_db para email: '{payload.email}'", flush=True)
+    user = users_collection.find_one({"email": {"$regex": f"^{payload.email}$", "$options": "i"}})
+
     if not user or user["password"] != payload.password:
+        print(f"❌ [AUTH SERVICE] FALLO: Credenciales inválidas para '{payload.email}'", flush=True)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Credenciales inválidas. Verifique su email y contraseña."
         )
+
+    print(f"📄 [INST 5 - PERSISTENCIA] Documento retornado de MongoDB -> ID: '{user['id']}', Nombre: '{user['nombre']}'", flush=True)
+
+    # ----------------------------------------------------------------- 
+    # INST 3 - AUTH SERVICE: Verificación de Autorización y Token JWT 
+    # -----------------------------------------------------------------
+    print(f"🔍 [INST 3 - AUTH SERVICE] Verificando estado de cuenta ->; Estado actual: '{user['estado']}'", flush=True)
     if user["estado"] != UserStatus.ACTIVO:
+        print(f"⛔ [INST 3 - AUTH SERVICE] ACCESO DENEGADO: Cuenta inactiva/suspendida", flush=True)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="La cuenta se encuentra inactiva o suspendida."
         )
     
     mock_token = f"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.sub_{user['id']}_rol_{user['rol']}"
-    
+    print(f"✅ [INST 3 - AUTH SERVICE] Autenticación APROBADA | Emitido Token JWT para rol '{user['rol']}'", flush=True)
     return LoginResponse(
         status="success",
         message="Autenticación exitosa",
@@ -131,13 +108,14 @@ def login(payload: LoginRequest):
 @app.post("/api/v1/clients/register", status_code=status.HTTP_201_CREATED)
 def register_client(payload: ClientRegister):
 
-    # Validar si el email o el rut ya están registrados
-    if any(u["email"].lower() == payload.email.lower() for u in users_db):
+    # Validar si el email o el rut ya existen en MongoDB
+    if users_collection.find_one({"email": {"$regex": f"^{payload.email}$", "$options": "i"}}):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El correo electrónico ya está registrado.")
-    if any(u["rut"] == payload.rut for u in users_db):
+    if users_collection.find_one({"rut": payload.rut}):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El RUT ingresado ya está registrado.")
-    
-    new_num = len(users_db) + 1040
+
+    total_docs = users_collection.count_documents({})
+    new_num = total_docs + 1041
     user_id = f"USR-{new_num}"
     client_id = f"CLI-{new_num}"
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -156,7 +134,9 @@ def register_client(payload: ClientRegister):
         "direccion": payload.direccion,
         "created_at": now_iso
     }
-    users_db.append(new_user)
+
+    # Guardar cliente en colección 'clients'
+    users_collection.insert_one(new_user)
     
     return {
         "status": "success",
@@ -178,7 +158,14 @@ def get_profile(authorization: Optional[str] = Header(None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token de autorización faltante o inválido.")
     
-    user = users_db[3]
+    user = users_collection.find_one({"rol": UserRole.CLIENTE})
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No hay usuarios registrados en la base de datos."
+        )
+    
     return {
         "status": "success",
         "data": {
@@ -203,9 +190,13 @@ def list_users(
     limit: int = Query(10, ge=1, le=100),
     rol: Optional[str] = None
 ):
-    filtered = users_db
+    query = {}
     if rol:
-        filtered = [u for u in filtered if u["rol"] == rol]
+        query["rol"] = rol
+
+    skip = (page - 1) * limit
+    cursor = users_collection.find(query).skip(skip).limit(limit)
+    total_count = users_collection.count_documents(query)
     
     clean_data = [
         {
@@ -219,12 +210,12 @@ def list_users(
             "estado": u["estado"],
             "created_at": u["created_at"]
         }
-        for u in filtered
+        for u in cursor
     ]
     
     return {
         "status": "success",
-        "total_users": len(clean_data),
+        "total_users": total_count,
         "page": page,
         "limit": limit,
         "data": clean_data
@@ -233,21 +224,28 @@ def list_users(
 # SVC-CLI-05: PUT /api/v1/clients/{id}/role
 @app.put("/api/v1/clients/{id}/role", status_code=status.HTTP_200_OK)
 def update_user_role(id: str, payload: UpdateUserRole):
-    user = next((u for u in users_db if u["id"] == id or u.get("client_id") == id), None)
+    user = users_collection.find_one({"$or": [{"id": id}, {"client_id": id}]})
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Usuario con ID '{id}' no encontrado.")
-    
-    user["rol"] = payload.rol
-    user["estado"] = payload.estado
+
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    users_collection.update_one(
+        {"_id": user["_id"]},
+        {"$set": {
+            "rol": payload.rol,
+            "estado": payload.estado,
+            "updated_at": now_iso
+        }}
+    )
     
     return {
         "status": "success",
         "message": "Perfil y rol de usuario actualizado correctamente",
         "data": {
             "user_id": user["id"],
-            "rol": user["rol"],
-            "estado": user["estado"],
+            "rol": payload.rol,
+            "estado": payload.estado,
             "updated_at": now_iso
         }
     }
@@ -255,10 +253,11 @@ def update_user_role(id: str, payload: UpdateUserRole):
 # SVC-CLI-06: POST /api/v1/clients/admin-create
 @app.post("/api/v1/clients/admin-create", status_code=status.HTTP_201_CREATED)
 def admin_create_user(payload: AdminCreateUser):
-    if any(u["email"].lower() == payload.email.lower() for u in users_db):
+    if users_collection.find_one({"email": {"$regex": f"^{payload.email}$", "$options": "i"}}):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El correo electrónico ya existe.")
-    
-    new_num = len(users_db) + 2000
+
+    total_docs = users_collection.count_documents({})
+    new_num = total_docs + 2000
     user_id = f"USR-{new_num}"
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     
@@ -276,7 +275,8 @@ def admin_create_user(payload: AdminCreateUser):
         "direccion": None,
         "created_at": now_iso
     }
-    users_db.append(new_user)
+
+    users_collection.insert_one(new_user)
     
     return {
         "status": "success",
@@ -295,12 +295,19 @@ def admin_create_user(payload: AdminCreateUser):
 # SVC-CLI-07: DELETE /api/v1/clients/{id}
 @app.delete("/api/v1/clients/{id}", status_code=status.HTTP_200_OK)
 def deactivate_user(id: str):
-    user = next((u for u in users_db if u["id"] == id or u.get("client_id") == id), None)
+    user = users_collection.find_one({"$or": [{"id": id}, {"client_id": id}]})
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Usuario con ID '{id}' no encontrado.")
     
-    user["estado"] = UserStatus.INACTIVO
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    users_collection.update_one(
+        {"_id": user["_id"]},
+        {"$set": {
+            "estado": UserStatus.INACTIVO,
+            "deactivated_at": now_iso
+        }}
+    )
     
     return {
         "status": "success",

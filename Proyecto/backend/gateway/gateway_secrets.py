@@ -8,4 +8,5 @@ class SecretProvider:
         return os.getenv("JWT_ALGORITHM", "HS256")
     
     def get_gateway_internal_secret(self) -> str:
-        return os.getenv("GATEWAY_INTERNAL_SECRET", "mariachi-internal-gateway-token-xyz987")
+        secret = os.getenv("GATEWAY_INTERNAL_SECRET") or os.getenv("X_GATEWAY_SECRET")
+        return secret or "mariachi-internal-gateway-token-xyz987"

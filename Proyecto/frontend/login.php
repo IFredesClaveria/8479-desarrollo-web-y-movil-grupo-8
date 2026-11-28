@@ -1,12 +1,116 @@
 <?php
 // login.php - Autenticación de Usuarios y Registro de Clientes
 
+$GATEWAY_URL = getenv('GATEWAY_URL') ?: 'localhost:8000';
+
 $pageTitle = "Acceso y Registro";
 include 'includes/header.php';
 include 'includes/navbar.php';
 
 // Determinar pestaña activa mediante parámetro GET
 $action = isset($_GET['action']) ? $_GET['action'] : 'login';
+
+$mensajeExito = '';
+$mensajeError = '';
+
+if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    $tipoForm = isset($_POST['tipo_form']) ? $_POST['tipo_form'] : '';
+
+    if($tipoForm === 'login'){
+        $email = trim($_POST['email'] ?? '');
+        $password = trim($_POST['password'] ?? '');
+
+        if(!empty($email) && !empty($password)){
+            $ch = curl_init($GATEWAY_URL . '/api/v1/clients/login');
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
+                'email' => $email,
+                'password' => $password
+            ]));
+
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            $result = json_decode($response, true);
+
+            if($httpCode === 200 && isset($result['data']['access_token'])){
+                if(session_status() === PHP_SESSION_NONE){ session_start(); }
+                $_SESSION['access_token'] = $result['data']['access_token'];
+                $_SESSION['user_id'] = $result['data']['user_id'];
+                $_SESSION['client_id'] = $result['data']['client_id'] ?? null;
+                $_SESSION['nombre'] = $result['data']['nombre'];
+                $_SESSION['email'] = $result['data']['email'];
+                $_SESSION['rol'] = $result['data']['rol'];
+
+                $tokenJs = json_encode($result['data']['access_token']);
+                $nombreJs = json_encode($result['data']['nombre']);
+                $rolJs = json_encode($result['data']['rol']);
+                $targetUrl = ($result['data']['rol'] === 'admin') ? 'admin/index.php' : 'index.php';
+                $jsSync = "<script>
+                    localStorage.setItem('access_token', {$tokenJs});
+                    localStorage.setItem('user_name', {$nombreJs});
+                    localStorage.setItem('user_role', {$rolJs});
+                    if (typeof checkSessionNavbar === 'function') { checkSessionNavbar(); }
+                    setTimeout(function() { window.location.href = '{$targetUrl}'; }, 1500);
+                </script>";
+
+                $mensajeExito = "¡Bienvenido a El Mariachi, <strong>" . htmlspecialchars($result['data']['nombre']) . "</strong>! Has ingresado correctamente." . $jsSync;
+            } else {
+                $mensajeError = $result['detail'] ?? "Credenciales inválidas o error de autenticación.";
+            }
+        } else {
+            $mensajeError = "Por favor, completa todos los campos para iniciar sesión.";
+        }
+    } elseif($tipoForm === 'registro'){
+        $nombre = trim($_POST['nombre'] ?? '');
+        $rut = trim($_POST['rut'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $telefono = trim($_POST['telefono'] ?? '');
+        $comuna = $_POST['comuna'] ?? '';
+        $direccion = trim($_POST['direccion'] ?? '');
+        $pass1 = $_POST['pass1'] ?? '';
+        $pass2 = $_POST['pass2'] ?? '';
+
+        if ($pass1 !== $pass2) {
+            $mensajeError = "Las contraseñas no coinciden. Inténtalo de nuevo.";
+            $action = 'register';
+        } elseif (!empty($nombre) && !empty($email) && !empty($direccion) && !empty($rut)){
+            $ch = curl_init($GATEWAY_URL . '/api/v1/clients/register');
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
+                'rut' => $rut,
+                'nombre' => $nombre,
+                'email' => $email,
+                'telefono' => $telefono,
+                'comuna' => $comuna,
+                'direccion' => $direccion,
+                'password' => $pass1
+            ]));
+
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            $result = json_decode($response, true);
+
+            if ($httpCode === 201){
+                $mensajeExito = "¡Registro completado con éxito, <strong>" . htmlspecialchars($nombre) . "</strong>! Tu cuenta ha sido creada en MongoDB. Ahora puedes iniciar sesión.";
+                $action = 'login';
+            } else {
+                $mensajeError = $result['detail'] ?? ($curlError ? "Error cURL de conexión: " . $curlError : "Error al registrar cliente en el sistema.");
+                $action = 'register';
+            }
+        } else {
+            $mensajeError = "Por favor, completa todos los campos obligatorios del registro.";
+            $action = 'register';
+        }
+    }
+}
 
 ?>
 
@@ -24,7 +128,20 @@ $action = isset($_GET['action']) ? $_GET['action'] : 'login';
             </div>
 
             <!-- Alertas de Feedback -->
-            <div id="alertContainer"></div>
+            <?php if (!empty($mensajeExito)): ?>
+                <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
+                    <i class="bi bi-check-circle-fill me-2 fs-5"></i> <?php echo $mensajeExito; ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!empty($mensajeError)): ?>
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i> <?php echo $mensajeError; ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
+
 
             <!-- Tarjeta Principal -->
             <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
@@ -50,7 +167,7 @@ $action = isset($_GET['action']) ? $_GET['action'] : 'login';
 
                         <!-- PESTAÑA 1: INICIAR SESIÓN -->
                         <div class="tab-pane fade <?php echo ($action === 'login') ? 'show active' : ''; ?>" id="login-pane" role="tabpanel" aria-labelledby="login-tab">
-                            <form id="formLoginMain">
+                            <form action="login.php?action=login" method="POST" id="formLoginMain">
                                 <input type="hidden" name="tipo_form" value="login">
 
                                 <div class="mb-3">
@@ -79,7 +196,7 @@ $action = isset($_GET['action']) ? $_GET['action'] : 'login';
 
                         <!-- PESTAÑA 2: REGISTRO DE CLIENTE -->
                         <div class="tab-pane fade <?php echo ($action === 'register') ? 'show active' : ''; ?>" id="register-pane" role="tabpanel" aria-labelledby="register-tab">
-                            <form id="formRegistroMain">
+                            <form action="login.php?action=register" method="POST" id="formRegistroMain">
                                 <input type="hidden" name="tipo_form" value="registro">
 
                                 <div class="row g-3">

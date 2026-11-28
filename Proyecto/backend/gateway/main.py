@@ -1,12 +1,20 @@
 from fastapi import FastAPI, Request, Body
 from fastapi.middleware.cors import CORSMiddleware
-from typing import Optional, Any
+from typing import Optional, Any, List
 from config import SERVICES
 from services import ServiceTarget
+import strawberry
+from strawberry.fastapi import GraphQLRouter
+import httpx
+try:
+    from gateway_secrets import SecretProvider
+except ImportError:
+    from secrets import SecretProvider
+
 
 app = FastAPI(
     title="API Gateway - Taquería El Mariachi",
-    description="Punto único de entrada y enrutamiento para los microservicios",
+    description="Punto único de entrada, enrutamiento REST y agregación GraphQL para microservicios",
     version="1.0.0"
 )
 
@@ -21,6 +29,104 @@ app.add_middleware(
 @app.get("/health")
 def health_check():
     return {"service": "api-gateway", "status": "healthy", "port": 8000}
+
+# ==========================================
+# AGREGADOR GRAPHQL MULTI-MICROSERVICIO
+# ==========================================
+
+secret_provider = SecretProvider()
+
+@strawberry.type
+class OrderItemGraphQL:
+    producto_id: str
+    nombre: str
+    cantidad: int
+    precio_unitario: float
+
+@strawberry.type
+class OrderGraphQL:
+    id: str
+    fecha: str
+    total: float
+    estado: str
+    items: List[OrderItemGraphQL]
+
+@strawberry.type
+class ClientSummaryGraphQL:
+    client_id: str
+    user_id: str
+    rut: str
+    nombre: str
+    email: str
+    telefono: Optional[str]
+    rol: str
+    estado: str
+    orders: List[OrderGraphQL]
+
+# ========================================================
+# Consulta datos del cliente y su historial de compras
+# ========================================================
+
+@strawberry.type
+class Query:
+    @strawberry.field
+    async def resumen_cliente(self, client_id: str) -> Optional[ClientSummaryGraphQL]:
+        headers = {
+            "X-Gateway-Secret": secret_provider.get_gateway_internal_secret()
+        }
+
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            # 1. Consulta al microservicio de Clientes
+            url_clients = f"{SERVICES['clients']}/api/v1/clients/{client_id}"
+            res_clients = await client.get(url_clients, headers=headers)
+
+            if res_clients.status_code != 200:
+                return None
+            
+            client_json = res_clients.json().get("data", {})
+
+            # 2. Consulta al microservicio de Pedidos (Orders)
+            url_orders = f"{SERVICES['orders']}/api/v1/orders?client_id={client_id}"
+            res_orders = await client.get(url_orders, headers=headers)
+            
+            orders_list = []
+            if res_orders.status_code == 200:
+                raw_orders = res_orders.json().get("data", [])
+                for o in raw_orders:
+                    items = [
+                        OrderItemGraphQL(
+                            producto_id=str(item.get("producto_id", "")),
+                            nombre=str(item.get("nombre", "")),
+                            cantidad=int(item.get("cantidad", 1)),
+                            precio_unitario=float(item.get("precio_unitario", 0.0))
+                        ) for item in o.get("items", [])
+                    ]
+                    orders_list.append(
+                        OrderGraphQL(
+                            id=str(o.get("id", "")),
+                            fecha=str(o.get("fecha", "")),
+                            total=float(o.get("total", 0.0)),
+                            estado=str(o.get("estado", "")),
+                            items=items
+                        )
+                    )
+
+            return ClientSummaryGraphQL(
+                client_id=str(client_json.get("client_id", client_id)),
+                user_id=str(client_json.get("user_id", client_json.get("id", ""))),
+                rut=str(client_json.get("rut", "")),
+                nombre=str(client_json.get("nombre", "")),
+                email=str(client_json.get("email", "")),
+                telefono=client_json.get("telefono"),
+                rol=str(client_json.get("rol", "")),
+                estado=str(client_json.get("estado", "")),
+                orders=orders_list
+            )
+
+schema = strawberry.Schema(query=Query)
+graphql_app = GraphQLRouter(schema)
+
+app.include_router(graphql_app, prefix="/graphql")
 
 # ==========================================
 # PROXY CLIENTS

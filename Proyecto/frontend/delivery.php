@@ -1,5 +1,7 @@
 <?php
 
+$GATEWAY_URL = getenv('GATEWAY_URL') ?: 'http://localhost:8000';
+
 $pageTitle = "Catálogo de Delivery - Menú Completo";
 
 // Inclusión adaptable de cabecera y navegación
@@ -15,362 +17,153 @@ if (file_exists('includes/navbar.php')) {
     include 'navbar.php';
 }
 
-// Estructura de Datos Ampliada del Menú con Ingredientes Base y Adicionales
-$productosMenu = [
-    // --- TACOS ---
-    [
-        'id' => 'tac-01',
-        'nombre' => 'Tacos al Pastor',
-        'categoria' => 'tacos',
-        'categoria_nombre' => 'Tacos',
-        'precio' => 5990,
-        'descripcion' => '3 tacos en tortilla de maíz nixtamalizado, carne de cerdo adobada con achiote, piña asada, cilantro y cebolla picada.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true,
-        'ingredientes_base' => ['Tortillas de maíz nixtamalizado (3)', 'Carne de cerdo al pastor', 'Piña asada dulce', 'Cilantro fresco', 'Cebolla fina'],
+// Categorías en duro (Mantener hasta que se resuelva en backend)
+
+$categorias = [
+    'tacos' => [
+        'nombre' => 'Tacos Tradicionales',
+        'icono' => '🌮',
+        'descripcion' => 'Preparados al instante en tortillas de maíz o trigo artesanales'
+    ],
+    'burritos' => [
+        'nombre' => 'Burritos Gigantes',
+        'icono' => '🌯',
+        'descripcion' => 'En tortilla de trigo de 30cm repleta de sabor mexicano'
+    ],
+    'nachos' => [
+        'nombre' => 'Nachos & Totopos',
+        'icono' => '🧀',
+        'descripcion' => 'Ideales para compartir, con abundantes quesos y guacamole'
+    ],
+    'bebidas' => [
+        'nombre' => 'Bebidas & Aguas Frescas',
+        'icono' => '🥤',
+        'descripcion' => 'Aguas tradicionales elaboradas diariamente y refrescos helados'
+    ],
+    'promociones' => [
+        'nombre' => 'Promociones & Combos Especiales',
+        'icono' => '🔥',
+        'descripcion' => 'Los mejores packs con descuentos exclusivos para pedidos web'
+    ]
+];
+
+// Plantilla de extras/ingredientes por categoría (Mantener hasta que se resuelva en backend)
+$recetasComplementarias = [
+    'tacos' => [
+        'ingredientes_base' => ['Tortillas de maíz nixtamalizado (3)', 'Cilantro fresco', 'Cebolla fina', 'Salsa especial'],
         'ingredientes_extra' => [
             ['nombre' => 'Extra Guacamole Casero', 'precio' => 1000],
             ['nombre' => 'Extra Queso Oaxaca Fundido', 'precio' => 800],
             ['nombre' => 'Salsa Habanero Extra Picosa', 'precio' => 500],
-            ['nombre' => 'Porción Adicional de Piña Asada', 'precio' => 400],
-            ['nombre' => 'Doble Porción de Carne al Pastor', 'precio' => 1800]
+            ['nombre' => 'Doble Porción de Carne', 'precio' => 1800]
         ]
     ],
-    [
-        'id' => 'tac-02',
-        'nombre' => 'Tacos de Carnitas Michoacán',
-        'categoria' => 'tacos',
-        'categoria_nombre' => 'Tacos',
-        'precio' => 6290,
-        'descripcion' => '3 tacos con suculenta carne de cerdo confitada a fuego lento, servida con guacamole fresco y salsa verde martajada.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1615870216519-2f9fa575fa5c?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Tortillas de maíz', 'Carnitas de cerdo especiadas', 'Guacamole casero', 'Salsa verde martajada', 'Cilantro y cebolla'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Extra Guacamole', 'precio' => 1000],
-            ['nombre' => 'Chicharrón Crujiente Espolvoreado', 'precio' => 700],
-            ['nombre' => 'Extra Queso Gouda Gratinado', 'precio' => 800],
-            ['nombre' => 'Salsa Roja Asada Extra', 'precio' => 500]
-        ]
-    ],
-    [
-        'id' => 'tac-03',
-        'nombre' => 'Tacos de Birria de Res con Consomé',
-        'categoria' => 'tacos',
-        'categoria_nombre' => 'Tacos',
-        'precio' => 6990,
-        'descripcion' => '3 tacos dorados a la plancha rellenos de carne deshebrada de res en adobo especiado, queso fundido y vaso de consomé para remojar.',
-        'disponibilidad' => 'pocas_unidades',
-        'stock_texto' => '¡Últimas 5 unidades!',
-        'badge_class' => 'bg-warning text-dark',
-        'imagen' => 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true,
-        'ingredientes_base' => ['3 Tortillas doradas en grasa de birria', 'Carne deshebrada de res', 'Queso fundido estilo Quesabirria', 'Cilantro y cebolla', 'Vaso de Consomé de Res (150ml)'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Vaso Extra de Consomé Concentrado', 'precio' => 1200],
-            ['nombre' => 'Doble Queso Fundido', 'precio' => 900],
-            ['nombre' => 'Salsa Macha con Chiles Secos', 'precio' => 600],
-            ['nombre' => 'Extra Guacamole', 'precio' => 1000]
-        ]
-    ],
-    [
-        'id' => 'tac-04',
-        'nombre' => 'Tacos Veganos de Champiñones y Palta',
-        'categoria' => 'tacos',
-        'categoria_nombre' => 'Tacos',
-        'precio' => 5490,
-        'descripcion' => '3 tacos de maíz con salteado de champiñones al ajillo, pimientos asados, frijoles negros y láminas de palta fresca.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock (100% Vegano)',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1504544750208-dc0358e63f7f?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Tortillas de maíz nixtamalizado', 'Champiñones salteados al ajillo', 'Pimientos tricolores asados', 'Frijoles negros enteritos', 'Palta laminada fresca'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Extra Palta Fileteada', 'precio' => 900],
-            ['nombre' => 'Pico de Gallo Frijolero', 'precio' => 500],
-            ['nombre' => 'Salsa Verde de Tomatillo', 'precio' => 400],
-            ['nombre' => 'Queso Vegano a Base de Almendras', 'precio' => 1100]
-        ]
-    ],
-
-    // --- BURRITOS ---
-    [
-        'id' => 'bur-01',
-        'nombre' => 'Burrito Supreme El Mariachi',
-        'categoria' => 'burritos',
-        'categoria_nombre' => 'Burritos',
-        'precio' => 6990,
-        'descripcion' => 'Tortilla gigante de trigo rellena de carne asada, frijoles refritos, arroz cilantro, guacamole casero y mezcla de quesos.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock (Recomendado)',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true,
-        'ingredientes_base' => ['Tortilla de trigo de 30cm', 'Lomo de res asado en cubos', 'Frijoles refritos cremosos', 'Arroz verde al cilantro', 'Guacamole artesanal', 'Mezcla de quesos cheddar y gouda'],
+    'burritos' => [
+        'ingredientes_base' => ['Tortilla de trigo 30cm', 'Frijoles refritos', 'Arroz mexicano', 'Guacamole artesanal', 'Mezcla de quesos'],
         'ingredientes_extra' => [
             ['nombre' => 'Salsa Chipotle Crema Extra', 'precio' => 600],
             ['nombre' => 'Tocino Crujiente Picado', 'precio' => 1000],
             ['nombre' => 'Extra Guacamole', 'precio' => 1000],
-            ['nombre' => 'Salsa Jalapeño Toreado', 'precio' => 500],
             ['nombre' => 'Doble Carne Asada', 'precio' => 2000]
         ]
     ],
-    [
-        'id' => 'bur-02',
-        'nombre' => 'Burrito Norteño de Pollo Chipotle',
-        'categoria' => 'burritos',
-        'categoria_nombre' => 'Burritos',
-        'precio' => 6490,
-        'descripcion' => 'Pechuga de pollo marinada a la parrilla, choclo dulce, crema agria, lechuga crujiente, pico de gallo y salsa chipotle.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1584031036380-3fb6f23e7275?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Tortilla de trigo grande', 'Pechuga de pollo marinado', 'Choclo dulce salteado', 'Crema agria estilo México', 'Pico de gallo', 'Salsa chipotle cremosa'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Extra Pollo a la Parrilla', 'precio' => 1500],
-            ['nombre' => 'Extra Queso Fundido', 'precio' => 800],
-            ['nombre' => 'Guacamole Fresco', 'precio' => 1000],
-            ['nombre' => 'Papas Fritas Adentro del Burrito', 'precio' => 900]
-        ]
-    ],
-    [
-        'id' => 'bur-03',
-        'nombre' => 'Burrito Veggie California',
-        'categoria' => 'burritos',
-        'categoria_nombre' => 'Burritos',
-        'precio' => 5990,
-        'descripcion' => 'Frijoles negros, fajitas de vegetales asados, arroz rojo, abundante palta molida y aderezo artesanal de la casa.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1566740933430-b5e70b06d9d5?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Tortilla de trigo integral', 'Frijoles negros guisados', 'Fajitas de cebolla y pimentón', 'Arroz mexicano rojo', 'Palta molida fresca'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Extra Palta Molida', 'precio' => 900],
-            ['nombre' => 'Champiñones al Ajillo', 'precio' => 1100],
-            ['nombre' => 'Salsa Verde Agria', 'precio' => 500]
-        ]
-    ],
-    [
-        'id' => 'bur-04',
-        'nombre' => 'Burrito Macho Picoso (Habanero)',
-        'categoria' => 'burritos',
-        'categoria_nombre' => 'Burritos',
-        'precio' => 7490,
-        'descripcion' => 'Carne deshebrada con chiles jalapeños capeados, salsa habanero de la casa, frijoles y queso cheddar derretido.',
-        'disponibilidad' => 'agotado',
-        'stock_texto' => 'Agotado por hoy',
-        'badge_class' => 'bg-danger',
-        'imagen' => 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Tortilla de trigo artesanal', 'Carne deshebrada picosa', 'Chiles habaneros y jalapeños', 'Frijoles refritos', 'Queso cheddar'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Extra Salsa Habanero Fuego', 'precio' => 600]
-        ]
-    ],
-
-    // --- NACHOS ---
-    [
-        'id' => 'nac-01',
-        'nombre' => 'Nachos Especiales El Mariachi',
-        'categoria' => 'nachos',
-        'categoria_nombre' => 'Nachos',
-        'precio' => 5490,
-        'descripcion' => 'Totopos de maíz artesanales bañados en salsa de queso cheddar tibia, carne molida sazonada, jalapeños y crema agria.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock (Ideal compartir)',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1513456852971-30c0b8199d4d?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true,
-        'ingredientes_base' => ['Totopos de maíz fritos al momento', 'Salsa de queso cheddar tibia', 'Carne molida sazonada Tex-Mex', 'Rodajas de jalapeños encurtidos', 'Crema agria'],
+    'nachos' => [
+        'ingredientes_base' => ['Totopos de maíz artesanales', 'Salsa de queso cheddar tibia', 'Jalapeños encurtidos', 'Crema agria'],
         'ingredientes_extra' => [
             ['nombre' => 'Pote Extra de Guacamole (100g)', 'precio' => 1200],
             ['nombre' => 'Pote Extra de Queso Cheddar Caliente', 'precio' => 1000],
-            ['nombre' => 'Porción Extra de Jalapeños', 'precio' => 500],
-            ['nombre' => 'Pico de Gallo Fresco', 'precio' => 600]
+            ['nombre' => 'Porción Extra de Jalapeños', 'precio' => 500]
         ]
     ],
-    [
-        'id' => 'nac-02',
-        'nombre' => 'Nachos Gratinados con Queso Oaxaca',
-        'categoria' => 'nachos',
-        'categoria_nombre' => 'Nachos',
-        'precio' => 5990,
-        'descripcion' => 'Cama de totopos horneados con doble queso gouda y oaxaca fundido, frijoles refritos, pico de gallo y ciboulette.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1582169505937-b9992bd01ed9?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Totopos horneados', 'Queso Oaxaca derretido', 'Queso Gouda gratinado', 'Frijoles refritos', 'Pico de gallo y ciboulette'],
+    'bebidas' => [
+        'ingredientes_base' => ['Bebida helada de la casa (500ml)'],
         'ingredientes_extra' => [
-            ['nombre' => 'Doble Gratinado de Queso Oaxaca', 'precio' => 1200],
-            ['nombre' => 'Carne Molida o Pollo Adicional', 'precio' => 1500],
-            ['nombre' => 'Guacamole Casero', 'precio' => 1000]
-        ]
-    ],
-    [
-        'id' => 'nac-03',
-        'nombre' => 'Nachos Tex-Mex Pollo & Bacon',
-        'categoria' => 'nachos',
-        'categoria_nombre' => 'Nachos',
-        'precio' => 6290,
-        'descripcion' => 'Totopos crujientes con trozos de pechuga de pollo a la parrilla, tocino especiado, salsa BBQ chipotle y guacamole.',
-        'disponibilidad' => 'pocas_unidades',
-        'stock_texto' => 'Pocas Unidades',
-        'badge_class' => 'bg-warning text-dark',
-        'imagen' => 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Totopos crujientes de Maíz', 'Pollo a la parrilla picado', 'Tocino de cerdo especiado', 'Salsa BBQ Chipotle', 'Guacamole fresco'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Extra Tocino Crujiente', 'precio' => 1100],
-            ['nombre' => 'Salsa Cheddar Extra', 'precio' => 900],
-            ['nombre' => 'Jalapeños en Rodajas', 'precio' => 500]
-        ]
-    ],
-
-    // --- BEBIDAS ---
-    [
-        'id' => 'beb-01',
-        'nombre' => 'Agua Fresca de Horchata (500ml)',
-        'categoria' => 'bebidas',
-        'categoria_nombre' => 'Bebidas',
-        'precio' => 2490,
-        'descripcion' => 'Bebida artesanal tradicional mexicana elaborada con arroz, leche, canela, vainilla y toque de azúcar rubia.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock (Hecha hoy)',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true,
-        'ingredientes_base' => ['Extracto de Arroz nixtamalizado', 'Leche entera', 'Canela molida de Ceylán', 'Extracto de Vainilla', 'Hielo frappé'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Topping Extra de Canela en Polvo', 'precio' => 200],
-            ['nombre' => 'Cambio a Leche de Almendras (Sin Lactosa)', 'precio' => 500],
-            ['nombre' => 'Agrandar a 750ml (Edición Gigante)', 'precio' => 800]
-        ]
-    ],
-    [
-        'id' => 'beb-02',
-        'nombre' => 'Agua Fresca de Jamaica (500ml)',
-        'categoria' => 'bebidas',
-        'categoria_nombre' => 'Bebidas',
-        'precio' => 2290,
-        'descripcion' => 'Infusión helada de flor de jamaica 100% natural, refrescante, agridulce y rica en antioxidantes.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Infusión concentrada de flor de jamaica', 'Agua purificada', 'Toque de zumo de limón', 'Azúcar rubia'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Escarchado con Tajín en el Borde', 'precio' => 300],
+            ['nombre' => 'Vaso con Hielo y Limón', 'precio' => 200],
             ['nombre' => 'Agrandar a 750ml', 'precio' => 800]
         ]
     ],
-    [
-        'id' => 'beb-03',
-        'nombre' => 'Margarita Clásica Lime (Sin Alcohol)',
-        'categoria' => 'bebidas',
-        'categoria_nombre' => 'Bebidas',
-        'precio' => 3290,
-        'descripcion' => 'Cóctel refrescante con zumo natural de lima agria, pomelo rosa, hielo frappé y escarchado de sal de mar con tajín.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Zumo de lima agria natural', 'Néctar de pomelo rosa', 'Hielo frappé', 'Escarchado de sal marina y Tajín'],
+    'promociones' => [
+        'ingredientes_base' => ['Combo completo con acompañamientos y bebidas'],
         'ingredientes_extra' => [
-            ['nombre' => 'Doble Escarchado con Tajín & Chile', 'precio' => 300],
-            ['nombre' => 'Jarabe de Maracuyá Adicional', 'precio' => 600]
-        ]
-    ],
-    [
-        'id' => 'beb-04',
-        'nombre' => 'Refrescos / Bebidas en Lata (350ml)',
-        'categoria' => 'bebidas',
-        'categoria_nombre' => 'Bebidas',
-        'precio' => 1800,
-        'descripcion' => 'Elige tu sabor preferido bien helado: Coca-Cola, Coca-Cola Sin Azúcar, Fanta Naranja o Sprite.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'En Stock',
-        'badge_class' => 'bg-success',
-        'imagen' => 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['Lata de 350ml helada a elección'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Vaso con Hielo y Rodaja de Limón', 'precio' => 200]
-        ]
-    ],
-
-    // --- PROMOCIONES ---
-    [
-        'id' => 'pro-01',
-        'nombre' => 'Combo Mariachi Cuate (Para 2)',
-        'categoria' => 'promociones',
-        'categoria_nombre' => 'Promociones',
-        'precio' => 14990,
-        'descripcion' => 'Incluye: 6 Tacos a elección + 1 Nachos Especiales + 2 Aguas Frescas artesanales de 500ml a elección.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'Promoción Activa (-15% Dcto)',
-        'badge_class' => 'bg-gold text-dark fw-bold',
-        'imagen' => 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true,
-        'ingredientes_base' => ['6 Tacos (Pastor o Carnitas)', '1 Nachos Especiales con Queso Cheddar', '2 Aguas Frescas de 500ml (Horchata o Jamaica)'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Cambiar Tacos a Tacos de Birria', 'precio' => 1200],
-            ['nombre' => 'Extra Pote de Guacamole Grande (200g)', 'precio' => 1800],
-            ['nombre' => 'Salsa Habanero Extra', 'precio' => 500]
-        ]
-    ],
-    [
-        'id' => 'pro-02',
-        'nombre' => 'Fiesta Mexicana Pack (Para 4)',
-        'categoria' => 'promociones',
-        'categoria_nombre' => 'Promociones',
-        'precio' => 26990,
-        'descripcion' => 'Incluye: 2 Burritos Supreme + 6 Tacos al Pastor + 1 Nachos Gratinados + 1 Litro de Agua de Horchata.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'Ahorro de $5.000',
-        'badge_class' => 'bg-gold text-dark fw-bold',
-        'imagen' => 'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=600&q=80',
-        'destacado' => true,
-        'ingredientes_base' => ['2 Burritos Supreme de Lomo Res', '6 Tacos al Pastor con Piña', '1 Nachos Gratinados Oaxaca', 'Botella 1 Litro Horchata'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Pote Familiar Guacamole & Totopos Extra', 'precio' => 2500],
-            ['nombre' => 'Salsas Surtidas (Verde, Roja, Chipotle, Habanero)', 'precio' => 1500]
-        ]
-    ],
-    [
-        'id' => 'pro-03',
-        'nombre' => 'MiercoTacos 3x2 en Tacos al Pastor',
-        'categoria' => 'promociones',
-        'categoria_nombre' => 'Promociones',
-        'precio' => 3990,
-        'descripcion' => 'Lleva 3 porciones de Tacos al Pastor al precio de 2. Válido exclusivamente para pedidos en línea de delivery.',
-        'disponibilidad' => 'disponible',
-        'stock_texto' => 'Oferta Exclusiva Web',
-        'badge_class' => 'bg-danger text-white fw-bold',
-        'imagen' => 'https://images.unsplash.com/photo-1504544750208-dc0358e63f7f?auto=format&fit=crop&w=600&q=80',
-        'destacado' => false,
-        'ingredientes_base' => ['9 Tacos al Pastor (3 porciones)', 'Piña asada, cilantro y cebolla', 'Salsas verde y roja'],
-        'ingredientes_extra' => [
-            ['nombre' => 'Extra Guacamole', 'precio' => 1000],
-            ['nombre' => 'Extra Queso Fundido', 'precio' => 800]
+            ['nombre' => 'Extra Pote de Guacamole Grande', 'precio' => 1800],
+            ['nombre' => 'Salsas Surtidas Especiales', 'precio' => 1500]
         ]
     ]
 ];
 
+// Petición cURL al microservicio de inventario para obtener los datos en tiempo real de MongoDB
+
+$ch = curl_init($GATEWAY_URL . '/api/v1/inventory/products');
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_TIMEOUT, 4);
+$response = curl_exec($ch);
+$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+$apiProducts = [];
+if ($httpCode === 200 && $response) {
+    $decoded = json_decode($response, true);
+    if (isset($decoded['data']) && is_array($decoded['data'])) {
+        $apiProducts = $decoded['data'];
+    }
+}
+
+$productosMenu = [];
+
+if (!empty($apiProducts)) {
+    foreach ($apiProducts as $item) {
+        $id = $item['id'] ?? $item['product_id'] ?? uniqid('prod-');
+        $nombre = $item['nombre'] ?? 'Producto Mariachi';
+        $catRaw = strtolower($item['categoria'] ?? 'tacos');
+        $precio = (int)($item['precio'] ?? 0);
+        $stock = (int)($item['stock'] ?? 0);
+        $disponibleBool = isset($item['disponible']) ? (bool)$item['disponible'] : ($stock > 0);
+        $descripcion = !empty($item['descripcion']) ? $item['descripcion'] : 'Delicioso platillo tradicional preparado al momento con ingredientes 100% frescos.';
+        $imagen = !empty($item['imagen_url']) ? $item['imagen_url'] : 'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=600&q=80';
+
+        $categoriaKey = 'tacos';
+        foreach (array_keys($categorias) as $key) {
+            if (strpos($catRaw, substr($key, 0, 4)) !== false) {
+                $categoriaKey = $key;
+                break;
+            }
+        }
+        $categoriaNombre = $categorias[$categoriaKey]['nombre'];
+
+        // Estado de disponibilidad basado en stock de MongoDB
+        if (!$disponibleBool || $stock <= 0) {
+            $disponibilidad = 'agotado';
+            $stockTexto = 'Agotado por hoy';
+            $badgeClass = 'bg-danger';
+        } elseif ($stock <= 5) {
+            $disponibilidad = 'pocas_unidades';
+            $stockTexto = "¡Últimas {$stock} unidades!";
+            $badgeClass = 'bg-warning text-dark';
+        } else {
+            $disponibilidad = 'disponible';
+            $stockTexto = "En Stock ({$stock} un.)";
+            $badgeClass = 'bg-success';
+        }
+
+        $receta = $recetasComplementarias[$categoriaKey] ?? $recetasComplementarias['tacos'];
+
+        $productosMenu[] = [
+            'id' => $id,
+            'nombre' => $nombre,
+            'categoria' => $categoriaKey,
+            'categoria_nombre' => $categoriaNombre,
+            'precio' => $precio,
+            'descripcion' => $descripcion,
+            'disponibilidad' => $disponibilidad,
+            'stock_texto' => $stockTexto,
+            'badge_class' => $badgeClass,
+            'imagen' => $imagen,
+            'destacado' => ($stock > 20),
+            'ingredientes_base' => $receta['ingredientes_base'],
+            'ingredientes_extra' => $receta['ingredientes_extra']
+        ];
+    }
+}
 
 // Función Auxiliar PHP para Renderizar Tarjetas de Producto
 
@@ -390,7 +183,7 @@ function renderCardProducto($producto) {
          data-product-desc="<?php echo strtolower($descripcion); ?>"
          data-category="<?php echo $producto['categoria']; ?>">
         <div class="card h-100 border-0 shadow-sm hover-card rounded-4 overflow-hidden position-relative">
-            
+
             <!-- Badge de Disponibilidad -->
             <div class="position-absolute top-0 end-0 m-3" style="z-index: 5;">
                 <span class="badge <?php echo $badgeClass; ?> shadow-sm px-3 py-2 rounded-pill">
@@ -424,7 +217,6 @@ function renderCardProducto($producto) {
                     </div>
 
                     <div class="d-flex gap-1">
-                        <!-- Botón 1: Vista Rápida / Personalizar -->
                         <button type="button" 
                                 class="btn btn-outline-success btn-sm fw-bold rounded-pill px-3 py-2 shadow-sm"
                                 onclick="abrirVistaRapida('<?php echo $id; ?>')">
@@ -432,7 +224,6 @@ function renderCardProducto($producto) {
                         </button>
 
                         <?php if ($disponible): ?>
-                            <!-- Botón 2: Agregar Directo al Carrito -->
                             <button type="button" 
                                     class="btn btn-gold btn-sm text-dark fw-bold rounded-pill px-3 py-2 shadow-sm"
                                     onclick="agregarAlCarrito('<?php echo $id; ?>', '<?php echo addslashes($nombre); ?>', <?php echo $rawPrecio; ?>, '<?php echo $imagen; ?>')">
@@ -477,31 +268,19 @@ function renderCardProducto($producto) {
 <section class="py-3 bg-white sticky-top shadow-sm border-bottom" style="top: 70px; z-index: 990;">
     <div class="container">
         <div class="row g-3 align-items-center">
-            <!-- Categorías -->
             <div class="col-lg-8">
                 <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-lg-start" id="category-filters">
                     <button type="button" class="btn btn-mariachi btn-sm rounded-pill px-3 py-2 active filter-btn" data-category="todos">
                         <i class="bi bi-grid-fill me-1"></i> Todos
                     </button>
-                    <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 py-2 filter-btn" data-category="tacos">
-                        🌮 Tacos
-                    </button>
-                    <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 py-2 filter-btn" data-category="burritos">
-                        🌯 Burritos
-                    </button>
-                    <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 py-2 filter-btn" data-category="nachos">
-                        🧀 Nachos
-                    </button>
-                    <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 py-2 filter-btn" data-category="bebidas">
-                        🥤 Bebidas
-                    </button>
-                    <button type="button" class="btn btn-outline-warning btn-sm rounded-pill px-3 py-2 filter-btn text-dark fw-bold" data-category="promociones">
-                        🔥 Promociones
-                    </button>
+                    <?php foreach ($categorias as $catKey => $catInfo): ?>
+                        <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 py-2 filter-btn" data-category="<?php echo $catKey; ?>">
+                            <?php echo $catInfo['icono'] . ' ' . htmlspecialchars($catInfo['nombre']); ?>
+                        </button>
+                    <?php endforeach; ?>
                 </div>
             </div>
 
-            <!-- Buscador -->
             <div class="col-lg-4">
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0">
@@ -514,10 +293,18 @@ function renderCardProducto($producto) {
     </div>
 </section>
 
-<!-- Productos Organizados por Categoría -->
+<!-- Contenido Principal -->
 <main class="py-5" style="background-color: var(--color-bg-light, #FDFCF7);">
     <div class="container">
         
+        <?php if (empty($productosMenu)): ?>
+            <div class="alert alert-warning text-center py-5 rounded-4 shadow-sm border-0 my-4" role="alert">
+                <i class="bi bi-box-seam display-3 text-mariachi mb-3 d-block"></i>
+                <h3 class="font-mariachi text-mariachi fw-bold">No hay productos registrados</h3>
+                <p class="text-muted fs-5 mb-0">Actualmente no existen productos disponibles en la base de datos del menú.</p>
+            </div>
+        <?php else: ?>
+
         <!-- Búsqueda Sin Resultados -->
         <div id="no-results" class="text-center py-5 d-none">
             <i class="bi bi-search-heart display-1 text-muted mb-3 d-block"></i>
@@ -526,100 +313,32 @@ function renderCardProducto($producto) {
             <button class="btn btn-gold btn-sm rounded-pill px-4 mt-2" onclick="resetSearch()">Ver Todo el Menú</button>
         </div>
 
-        <!-- CATEGORÍA 1: TACOS -->
-        <div class="category-section mb-5" id="sec-tacos" data-category-sec="tacos">
-            <div class="d-flex align-items-center mb-4 pb-2 border-bottom border-2 border-warning">
-                <span class="fs-1 me-3">🌮</span>
-                <div>
-                    <h2 class="h3 font-mariachi text-mariachi mb-0">Tacos Tradicionales</h2>
-                    <p class="text-muted mb-0 small">Preparados al instante en tortillas de maíz o trigo artesanales</p>
+        <!-- Recorrido de secciones por categoría -->
+        <?php foreach ($categorias as $catKey => $catInfo): ?>
+                <?php 
+                $prodsCat = array_filter($productosMenu, function($p) use ($catKey) {
+                    return $p['categoria'] === $catKey;
+                });
+                if (empty($prodsCat)) continue;
+                ?>
+                <div class="category-section mb-5" id="sec-<?php echo $catKey; ?>" data-category-sec="<?php echo $catKey; ?>">
+                    <div class="d-flex align-items-center mb-4 pb-2 border-bottom border-2 border-warning">
+                        <span class="fs-1 me-3"><?php echo $catInfo['icono']; ?></span>
+                        <div>
+                            <h2 class="h3 font-mariachi text-mariachi mb-0"><?php echo htmlspecialchars($catInfo['nombre']); ?></h2>
+                            <p class="text-muted mb-0 small"><?php echo htmlspecialchars($catInfo['descripcion']); ?></p>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-4">
+                        <?php foreach ($prodsCat as $producto): ?>
+                            <?php renderCardProducto($producto); ?>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
-            </div>
-            
-            <div class="row g-4">
-                <?php foreach ($productosMenu as $producto): ?>
-                    <?php if ($producto['categoria'] === 'tacos'): ?>
-                        <?php renderCardProducto($producto); ?>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </div>
-        </div>
+            <?php endforeach; ?>
 
-        <!-- CATEGORÍA 2: BURRITOS -->
-        <div class="category-section mb-5" id="sec-burritos" data-category-sec="burritos">
-            <div class="d-flex align-items-center mb-4 pb-2 border-bottom border-2 border-warning">
-                <span class="fs-1 me-3">🌯</span>
-                <div>
-                    <h2 class="h3 font-mariachi text-mariachi mb-0">Burritos Gigantes</h2>
-                    <p class="text-muted mb-0 small">En tortilla de trigo de 30cm repleta de sabor mexicano</p>
-                </div>
-            </div>
-            
-            <div class="row g-4">
-                <?php foreach ($productosMenu as $producto): ?>
-                    <?php if ($producto['categoria'] === 'burritos'): ?>
-                        <?php renderCardProducto($producto); ?>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </div>
-        </div>
-
-        <!-- CATEGORÍA 3: NACHOS -->
-        <div class="category-section mb-5" id="sec-nachos" data-category-sec="nachos">
-            <div class="d-flex align-items-center mb-4 pb-2 border-bottom border-2 border-warning">
-                <span class="fs-1 me-3">🧀</span>
-                <div>
-                    <h2 class="h3 font-mariachi text-mariachi mb-0">Nachos & Totopos</h2>
-                    <p class="text-muted mb-0 small">Ideales para compartir, con abundantes quesos y guacamole</p>
-                </div>
-            </div>
-            
-            <div class="row g-4">
-                <?php foreach ($productosMenu as $producto): ?>
-                    <?php if ($producto['categoria'] === 'nachos'): ?>
-                        <?php renderCardProducto($producto); ?>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </div>
-        </div>
-
-        <!-- CATEGORÍA 4: BEBIDAS -->
-        <div class="category-section mb-5" id="sec-bebidas" data-category-sec="bebidas">
-            <div class="d-flex align-items-center mb-4 pb-2 border-bottom border-2 border-warning">
-                <span class="fs-1 me-3">🥤</span>
-                <div>
-                    <h2 class="h3 font-mariachi text-mariachi mb-0">Bebidas & Aguas Frescas</h2>
-                    <p class="text-muted mb-0 small">Aguas tradicionales elaboradas diariamente y refrescos helados</p>
-                </div>
-            </div>
-            
-            <div class="row g-4">
-                <?php foreach ($productosMenu as $producto): ?>
-                    <?php if ($producto['categoria'] === 'bebidas'): ?>
-                        <?php renderCardProducto($producto); ?>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </div>
-        </div>
-
-        <!-- CATEGORÍA 5: PROMOCIONES -->
-        <div class="category-section mb-5" id="sec-promociones" data-category-sec="promociones">
-            <div class="d-flex align-items-center mb-4 pb-2 border-bottom border-2 border-warning">
-                <span class="fs-1 me-3">🔥</span>
-                <div>
-                    <h2 class="h3 font-mariachi text-mariachi mb-0">Promociones & Combos Especiales</h2>
-                    <p class="text-muted mb-0 small">Los mejores packs con descuentos exclusivos para pedidos web</p>
-                </div>
-            </div>
-            
-            <div class="row g-4">
-                <?php foreach ($productosMenu as $producto): ?>
-                    <?php if ($producto['categoria'] === 'promociones'): ?>
-                        <?php renderCardProducto($producto); ?>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </div>
-        </div>
+        <?php endif; ?>
 
     </div>
 </main>

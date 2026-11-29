@@ -4,6 +4,7 @@ from typing import Optional, List
 import datetime
 import sys
 import os
+from pymongo import MongoClient
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
@@ -23,71 +24,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Datos de ejemplo para la evaluación
-products_db = [
-    {
-        "id": "PROD-001",
-        "nombre": "Tacos al Pastor",
-        "categoria": "Tacos",
-        "precio": 5990.0,
-        "stock": 45,
-        "disponible": True,
-        "descripcion": "3 tacos tradicionales en tortilla de maíz, carne adobada de cerdo, piña asada, cilantro y cebolla picada.",
-        "imagen_url": "assets/img/tacos_pastor.jpg",
-        "created_at": "2026-11-01T10:00:00Z"
-    },
-    {
-        "id": "PROD-002",
-        "nombre": "Tacos de Birria",
-        "categoria": "Tacos",
-        "precio": 6490.0,
-        "stock": 30,
-        "disponible": True,
-        "descripcion": "3 tacos con carne de res deshebrada en su jugo, queso Oaxaca y caldo para sumergir (consomé).",
-        "imagen_url": "assets/img/tacos_birria.jpg",
-        "created_at": "2026-11-01T10:05:00Z"
-    },
-    {
-        "id": "PROD-003",
-        "nombre": "Burrito Supremo Res",
-        "categoria": "Burritos",
-        "precio": 7990.0,
-        "stock": 25,
-        "disponible": True,
-        "descripcion": "Tortilla de harina gigante rellena de carne de res, frijoles refritos, arroz mexicano, guacamole y crema ácida.",
-        "imagen_url": "assets/img/burrito_res.jpg",
-        "created_at": "2026-11-01T10:10:00Z"
-    },
-    {
-        "id": "PROD-004",
-        "nombre": "Quesadilla Sincronizada",
-        "categoria": "Quesadillas",
-        "precio": 4990.0,
-        "stock": 20,
-        "disponible": True,
-        "descripcion": "Tortilla de harina doblada a la plancha con queso derretido y jamón de pavo.",
-        "imagen_url": "assets/img/quesadilla.jpg",
-        "created_at": "2026-11-01T10:15:00Z"
-    },
-    {
-        "id": "PROD-005",
-        "nombre": "Agua de Horchata 500ml",
-        "categoria": "Bebidas",
-        "precio": 2500.0,
-        "stock": 60,
-        "disponible": True,
-        "descripcion": "Bebida artesanal mexicana de arroz, leche, canela y vainilla.",
-        "imagen_url": "assets/img/horchata.jpg",
-        "created_at": "2026-11-01T10:20:00Z"
-    }
-]
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://mariachi-mongodb:27017")
+DB_NAME = os.getenv("MONGO_DB_NAME", "mariachi_db")
+
+client = MongoClient(MONGO_URI)
+db = client[DB_NAME]
+products_collection = db["products"]
 
 @app.get("/")
 def health_check():
+    total_count = products_collection.count_documents({})
     return {
         "service": "inventory",
         "status": "healthy",
-        "total_products": len(products_db)
+        "database": "mongodb",
+        "total_products": total_count
     }
 
 # SVC-INV-01: GET /api/v1/inventory/products
@@ -96,22 +47,25 @@ def get_products(
     category: Optional[str] = None,
     available_only: bool = Query(True)
 ):
-    filtered = products_db
+    query = {}
     if available_only:
-        filtered = [p for p in filtered if p["disponible"]]
+        query["disponible"] = True
+
     if category and category.strip() != "":
-        filtered = [p for p in filtered if p["categoria"].lower() == category.lower()]
+        query["categoria"] = {"$regex": f"^{category.strip()}$", "$options": "i"}
+
+    products = list(products_collection.find(query, {"_id": 0}))
     
     return {
         "status": "success",
-        "total_items": len(filtered),
-        "data": filtered
+        "total_items": len(products),
+        "data": products
     }
 
 # SVC-INV-02: GET /api/v1/inventory/products/{id}
 @app.get("/api/v1/inventory/products/{id}", status_code=status.HTTP_200_OK)
 def get_product_by_id(id: str):
-    product = next((p for p in products_db if p["id"] == id), None)
+    product = products_collection.find_one({"id": id}, {"_id": 0})
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Producto con ID '{id}' no encontrado.")
     return {
@@ -122,8 +76,8 @@ def get_product_by_id(id: str):
 # SVC-INV-03: POST /api/v1/inventory/products
 @app.post("/api/v1/inventory/products", status_code=status.HTTP_201_CREATED)
 def create_product(payload: ProductCreate):
-    new_num = len(products_db) + 1
-    prod_id = f"PROD-{new_num:03d}"
+    count = products_collection.count_documents({}) + 1
+    prod_id = f"PROD-{count:03d}"
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     
     new_prod = {
@@ -137,52 +91,62 @@ def create_product(payload: ProductCreate):
         "imagen_url": payload.imagen_url or "assets/img/default_food.jpg",
         "created_at": now_iso
     }
-    products_db.append(new_prod)
+    
+    products_collection.insert_one(new_prod)
+    
+    # Retornar objeto limpio sin _id de MongoDB
+    new_prod_clean = products_collection.find_one({"id": prod_id}, {"_id": 0})
     
     return {
         "status": "success",
         "message": "Producto creado e incorporado al menú exitosamente",
-        "data": new_prod
+        "data": new_prod_clean
     }
 
 # SVC-INV-04: PUT /api/v1/inventory/products/{id}
 @app.put("/api/v1/inventory/products/{id}", status_code=status.HTTP_200_OK)
 def update_product(id: str, payload: ProductUpdate):
-    product = next((p for p in products_db if p["id"] == id), None)
+    product = products_collection.find_one({"id": id})
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Producto con ID '{id}' no encontrado.")
     
+    update_fields = {}
     if payload.precio is not None:
-        product["precio"] = payload.precio
+        update_fields["precio"] = payload.precio
     if payload.stock is not None:
-        product["stock"] = payload.stock
+        update_fields["stock"] = payload.stock
     if payload.disponible is not None:
-        product["disponible"] = payload.disponible
-    
+        update_fields["disponible"] = payload.disponible
+        
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    product["updated_at"] = now_iso
+    update_fields["updated_at"] = now_iso
+    
+    products_collection.update_one({"id": id}, {"$set": update_fields})
+    
+    updated_prod = products_collection.find_one({"id": id}, {"_id": 0})
     
     return {
         "status": "success",
-        "message": "Producto actualizado correctamente",
-        "data": product
+        "message": "Producto actualizado correctamente en MongoDB",
+        "data": updated_prod
     }
+
 
 # SVC-INV-05: DELETE /api/v1/inventory/products/{id}
 @app.delete("/api/v1/inventory/products/{id}", status_code=status.HTTP_200_OK)
 def delete_product(id: str):
-    product = next((p for p in products_db if p["id"] == id), None)
+    product = products_collection.find_one({"id": id})
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Producto con ID '{id}' no encontrado.")
     
-    product["disponible"] = False
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    products_collection.update_one({"id": id}, {"$set": {"disponible": False, "disabled_at": now_iso}})
     
     return {
         "status": "success",
-        "message": "Producto deshabilitado del menú de delivery",
+        "message": "Producto deshabilitado del menú de delivery en MongoDB",
         "data": {
-            "id": product["id"],
+            "id": id,
             "disponible": False,
             "disabled_at": now_iso
         }

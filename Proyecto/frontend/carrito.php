@@ -1,7 +1,11 @@
 <?php
 
+$GATEWAY_URL = getenv('GATEWAY_URL') ?: 'http://localhost:8000';
 $pageTitle = "Mi Carrito y Gestión de Pedidos - El Mariachi";
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if (file_exists('includes/header.php')) {
     include 'includes/header.php';
@@ -352,6 +356,18 @@ if (file_exists('includes/navbar.php')) {
 
 
 <script>
+
+const SESSION_DATA = {
+    token: <?php echo json_encode($sessionToken); ?>,
+    userId: <?php echo json_encode($sessionUserId); ?>,
+    clientId: <?php echo json_encode($sessionClientId); ?>,
+    nombre: <?php echo json_encode($sessionNombre); ?>,
+    email: <?php echo json_encode($sessionEmail); ?>,
+    rut: <?php echo json_encode($sessionRut); ?>
+};
+
+const GATEWAY_URL = '<?php echo $GATEWAY_URL; ?>';
+
 let shippingCosts = {
     'maipu': 1500,
     'pudahuel': 2000,
@@ -364,11 +380,39 @@ let appliedDiscount = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
     renderCart();
+    autoFillUserData();
 });
 
+function autoFillUserData() {
+    if (SESSION_DATA.token && !localStorage.getItem('access_token')) {
+        localStorage.setItem('access_token', SESSION_DATA.token);
+    }
+    if (SESSION_DATA.clientId && !localStorage.getItem('client_id')) {
+        localStorage.setItem('client_id', SESSION_DATA.clientId);
+    }
+    if (SESSION_DATA.userId && !localStorage.getItem('user_id')) {
+        localStorage.setItem('user_id', SESSION_DATA.userId);
+    }
+    if (SESSION_DATA.nombre && !localStorage.getItem('user_name')) {
+        localStorage.setItem('user_name', SESSION_DATA.nombre);
+    }
+    if (SESSION_DATA.email && !localStorage.getItem('user_email')) {
+        localStorage.setItem('user_email', SESSION_DATA.email);
+    }
+    if (SESSION_DATA.rut && !localStorage.getItem('user_rut')) {
+        localStorage.setItem('user_rut', SESSION_DATA.rut);
+    }
+
+    const savedName = localStorage.getItem('user_name') || SESSION_DATA.nombre;
+    const savedEmail = localStorage.getItem('user_email') || SESSION_DATA.email;
+    const savedRut = localStorage.getItem('user_rut') || SESSION_DATA.rut;
+    
+    if (savedName && document.getElementById('clientNombre')) document.getElementById('clientNombre').value = savedName;
+    if (savedEmail && document.getElementById('clientEmail')) document.getElementById('clientEmail').value = savedEmail;
+    if (savedRut && document.getElementById('clientRut')) document.getElementById('clientRut').value = savedRut;
+}
 
  // Renderiza la tabla con los productos desde localStorage 
-
 function renderCart() {
     const cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
     const tbody = document.getElementById('cart-table-body');
@@ -452,7 +496,6 @@ function renderCart() {
 
 
  // Modifica la cantidad de un producto (+1 / -1)
-
 function changeQuantity(index, delta) {
     let cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
     if (cart[index]) {
@@ -467,7 +510,6 @@ function changeQuantity(index, delta) {
 }
 
 // Elimina un producto específico del carrito
-
 function removeItem(index) {
     let cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
     if (cart[index]) {
@@ -480,7 +522,6 @@ function removeItem(index) {
 
 
 // Vacía el carrito completo
-
 function confirmClearCart() {
     if (confirm('¿Estás seguro de que deseas vaciar todos los productos del carrito?')) {
         localStorage.removeItem('mariachi_cart');
@@ -490,13 +531,11 @@ function confirmClearCart() {
 }
 
 // Actualiza los costos de envío según la comuna seleccionada
-
 function updateShippingCost() {
     renderCart();
 }
 
 // Calcula y actualiza el desglose financiero del resumen
-
 function updateSummaryTotals(subtotal) {
     const comunaSelect = document.getElementById('shippingComuna');
     const selectedComuna = comunaSelect ? comunaSelect.value : 'maipu';
@@ -550,8 +589,7 @@ function applyCoupon() {
 }
 
 // Confirmación del Pedido 
-
-function processOrder(e) {
+async function processOrder(e) {
     e.preventDefault();
 
     const cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
@@ -560,16 +598,16 @@ function processOrder(e) {
         return;
     }
 
-    // Datos del formulario
-    const nombre = document.getElementById('clientNombre').value;
-    const rut = document.getElementById('clientRut').value;
-    const telefono = document.getElementById('clientTelefono').value;
-    const email = document.getElementById('clientEmail').value;
+     // Datos del formulario
+    const nombre = document.getElementById('clientNombre').value.trim();
+    const rut = document.getElementById('clientRut').value.trim();
+    const telefono = document.getElementById('clientTelefono').value.trim();
+    const email = document.getElementById('clientEmail').value.trim();
     const comunaSelect = document.getElementById('shippingComuna');
     const comunaNombre = comunaSelect.options[comunaSelect.selectedIndex].text;
-    const calle = document.getElementById('shippingCalle').value;
-    const depto = document.getElementById('shippingDepto').value;
-    const notas = document.getElementById('shippingNotas').value;
+    const calle = document.getElementById('shippingCalle').value.trim();
+    const depto = document.getElementById('shippingDepto').value.trim();
+    const notas = document.getElementById('shippingNotas').value.trim();
     
     const paymentRadio = document.querySelector('input[name="paymentMethod"]:checked');
     const paymentVal = paymentRadio ? paymentRadio.value : 'webpay';
@@ -586,117 +624,175 @@ function processOrder(e) {
     const discountAmount = Math.round(subtotal * appliedDiscount);
     const total = Math.max(0, subtotal + shippingCost - discountAmount);
 
-    // Generar Folio Único de Pedido
-    const orderFolio = 'ORD-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
-    const fechaHora = new Date().toLocaleString('es-CL');
+    const token = localStorage.getItem('access_token') || SESSION_DATA.token;
+    const clientId = localStorage.getItem('client_id') || localStorage.getItem('user_id') || SESSION_DATA.clientId || SESSION_DATA.userId;
 
-    // Construir la Boleta Digital
-    let receiptItemsHtml = '';
-    cart.forEach(item => {
-        receiptItemsHtml += `
-            <tr>
-                <td>${item.nombre} x${item.cantidad}</td>
-                <td class="text-end">$${(item.precio * item.cantidad).toLocaleString('es-CL')}</td>
-            </tr>
-        `;
-    });
+    if (!clientId || !token) {
+        alert('No se detectó una sesión activa válida. Por favor, inicia sesión para realizar tu pedido.');
+        localStorage.removeItem('user_name');
+        localStorage.removeItem('user_email');
+        localStorage.removeItem('user_rut');
+        localStorage.removeItem('user_id');
+        localStorage.removeItem('client_id');
+        localStorage.removeItem('access_token');
+        window.location.href = 'login.php';
+        return;
+    }
 
-    const receiptHtml = `
-        <div class="border rounded-4 p-4 bg-white shadow-sm">
-            <div class="text-center border-bottom pb-3 mb-3">
-                <h3 class="font-mariachi text-mariachi mb-0">Taquería "El Mariachi" 🌮</h3>
-                <p class="small text-muted mb-1">Av. México #1910, Local 9, Maipú - Santiago</p>
-                <p class="small text-muted mb-0">RUT: 76.543.210-K | Giro: Restaurant y Delivery</p>
-                <span class="badge bg-gold text-dark font-weight-bold mt-2 px-3 py-2 rounded-pill">
-                    BOLETA ELECTRÓNICA DIGITAL N° ${Math.floor(100000 + Math.random() * 900000)}
-                </span>
-            </div>
+     // Construcción del payload para el microservicio mariachi-orders
+    const orderPayload = {
+        client_id: clientId,
+        cliente_nombre: nombre,
+        direccion_despacho: `${calle} ${depto ? '(' + depto + ')' : ''}, ${comunaNombre}`.trim(),
+        items: cart.map(item => ({
+            product_id: item.base_id || item.id || 'PROD-001',
+            nombre: item.nombre,
+            cantidad: parseInt(item.cantidad) || 1,
+            precio_unitario: parseFloat(item.precio) || 0
+        }))
+    };
 
-            <div class="row small mb-3">
-                <div class="col-6">
-                    <strong>N° Pedido / Folio:</strong> <span class="text-primary fw-bold">${orderFolio}</span><br>
-                    <strong>Fecha / Hora:</strong> ${fechaHora}<br>
-                    <strong>Cliente:</strong> ${nombre}<br>
-                    <strong>RUT:</strong> ${rut}
-                </div>
-                <div class="col-6 text-end">
-                    <strong>Teléfono:</strong> ${telefono}<br>
-                    <strong>Email:</strong> ${email}<br>
-                    <strong>Comuna:</strong> ${comunaNombre}<br>
-                    <strong>Pago:</strong> ${paymentLabels[paymentVal]}
-                </div>
-            </div>
+      const btnSubmit = document.getElementById('btn-submit-order');
+    if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Procesando Pedido...';
+    }
 
-            <div class="bg-light p-3 rounded-3 mb-3 small">
-                <strong>Dirección de Despacho:</strong> ${calle} ${depto ? '(' + depto + ')' : ''}<br>
-                ${notas ? '<strong>Notas Repartidor:</strong> ' + notas : ''}
-            </div>
+    try {
+        const response = await fetch(`${GATEWAY_URL}/api/v1/orders`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(orderPayload)
+        });
 
-            <h6 class="fw-bold border-bottom pb-1 mb-2 small text-uppercase">Detalle del Consumo (CU5)</h6>
-            <table class="table table-sm border-0 small mb-3">
-                <tbody>
-                    ${receiptItemsHtml}
-                </tbody>
-            </table>
+        const result = await response.json();
 
-            <div class="border-top pt-2 small">
-                <div class="d-flex justify-content-between mb-1">
-                    <span>Subtotal Neto:</span>
-                    <span>$${Math.round(subtotal / 1.19).toLocaleString('es-CL')}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-1">
-                    <span>IVA (19%):</span>
-                    <span>$${(subtotal - Math.round(subtotal / 1.19)).toLocaleString('es-CL')}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-1">
-                    <span>Costo de Envío:</span>
-                    <span>$${shippingCost.toLocaleString('es-CL')}</span>
-                </div>
-                ${discountAmount > 0 ? `
-                    <div class="d-flex justify-content-between mb-1 text-success fw-bold">
-                        <span>Descuento Aplicado:</span>
-                        <span>-$${discountAmount.toLocaleString('es-CL')}</span>
+        if (response.ok && result.status === 'success') {
+            const orderData = result.data;
+            const orderFolio = orderData.order_id || 'MAR-1040';
+            const fechaHora = new Date().toLocaleString('es-CL');
+
+            // Construir la Boleta Digital
+            let receiptItemsHtml = '';
+            cart.forEach(item => {
+                receiptItemsHtml += `
+                    <tr>
+                        <td>${item.nombre} x${item.cantidad}</td>
+                        <td class="text-end">$${(item.precio * item.cantidad).toLocaleString('es-CL')}</td>
+                    </tr>
+                `;
+            });
+
+            const receiptHtml = `
+                <div class="border rounded-4 p-4 bg-white shadow-sm">
+                    <div class="text-center border-bottom pb-3 mb-3">
+                        <h3 class="font-mariachi text-mariachi mb-0">Taquería "El Mariachi" 🌮</h3>
+                        <p class="small text-muted mb-1">Av. México #1910, Local 9, Maipú - Santiago</p>
+                        <p class="small text-muted mb-0">RUT: 76.543.210-K | Giro: Restaurant y Delivery</p>
+                        <span class="badge bg-gold text-dark font-weight-bold mt-2 px-3 py-2 rounded-pill">
+                            BOLETA ELECTRÓNICA DIGITAL N° ${Math.floor(100000 + Math.random() * 900000)}
+                        </span>
                     </div>
-                ` : ''}
-                <hr class="my-2">
-                <div class="d-flex justify-content-between fs-5 fw-bold text-mariachi">
-                    <span>TOTAL PAGADO:</span>
-                    <span>$${total.toLocaleString('es-CL')}</span>
+
+                    <div class="row small mb-3">
+                        <div class="col-6">
+                            <strong>N° Pedido / Folio:</strong> <span class="text-primary fw-bold">${orderFolio}</span><br>
+                            <strong>Fecha / Hora:</strong> ${fechaHora}<br>
+                            <strong>Cliente:</strong> ${nombre}<br>
+                            <strong>RUT:</strong> ${rut}
+                        </div>
+                        <div class="col-6 text-end">
+                            <strong>Teléfono:</strong> ${telefono}<br>
+                            <strong>Email:</strong> ${email}<br>
+                            <strong>Comuna:</strong> ${comunaNombre}<br>
+                            <strong>Pago:</strong> ${paymentLabels[paymentVal]}
+                        </div>
+                    </div>
+
+                    <div class="bg-light p-3 rounded-3 mb-3 small">
+                        <strong>Dirección de Despacho:</strong> ${calle} ${depto ? '(' + depto + ')' : ''}<br>
+                        ${notas ? '<strong>Notas Repartidor:</strong> ' + notas : ''}
+                    </div>
+
+                    <h6 class="fw-bold border-bottom pb-1 mb-2 small text-uppercase">Detalle del Consumo</h6>
+                    <table class="table table-sm border-0 small mb-3">
+                        <tbody>
+                            ${receiptItemsHtml}
+                        </tbody>
+                    </table>
+
+                    <div class="border-top pt-2 small">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Subtotal Neto:</span>
+                            <span>$${Math.round(subtotal / 1.19).toLocaleString('es-CL')}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>IVA (19%):</span>
+                            <span>$${(subtotal - Math.round(subtotal / 1.19)).toLocaleString('es-CL')}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Costo de Envío:</span>
+                            <span>$${shippingCost.toLocaleString('es-CL')}</span>
+                        </div>
+                        ${discountAmount > 0 ? `
+                            <div class="d-flex justify-content-between mb-1 text-success fw-bold">
+                                <span>Descuento Aplicado:</span>
+                                <span>-$${discountAmount.toLocaleString('es-CL')}</span>
+                            </div>
+                        ` : ''}
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between fs-5 fw-bold text-mariachi">
+                            <span>TOTAL PAGADO:</span>
+                            <span>$${total.toLocaleString('es-CL')}</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success mt-3 mb-0 small text-center" role="alert">
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        ¡Pedido <strong>${orderFolio}</strong> registrado exitosamente en MongoDB! Copia enviada a <strong>${email}</strong>.
+                    </div>
                 </div>
-            </div>
+            `;
 
-            <div class="alert alert-info mt-3 mb-0 small text-center" role="alert">
-                <i class="bi bi-envelope-check-fill me-1"></i>
-                Se ha enviado una copia de esta boleta digital al correo <strong>${email}</strong>.
-                Tiempo estimado de entrega: <strong>30 - 45 minutos</strong>.
-            </div>
-        </div>
-    `;
+            document.getElementById('modal-receipt-body').innerHTML = receiptHtml;
 
-    document.getElementById('modal-receipt-body').innerHTML = receiptHtml;
+            // Guardar pedido en historial local
+            let orders = JSON.parse(localStorage.getItem('mariachi_orders')) || [];
+            orders.unshift({
+                folio: orderFolio,
+                rut: rut,
+                cliente: nombre,
+                total: total,
+                fecha: fechaHora,
+                estado: 'En Preparación / Cocina'
+            });
+            localStorage.setItem('mariachi_orders', JSON.stringify(orders));
 
-    // Guardar pedido en historial
-    let orders = JSON.parse(localStorage.getItem('mariachi_orders')) || [];
-    orders.unshift({
-        folio: orderFolio,
-        rut: rut,
-        cliente: nombre,
-        total: total,
-        fecha: fechaHora,
-        estado: 'En Preparación / Cocina'
-    });
-    localStorage.setItem('mariachi_orders', JSON.stringify(orders));
+            // Limpiar Carrito
+            localStorage.removeItem('mariachi_cart');
+            renderCart();
+            if (typeof updateCartBadge === 'function') updateCartBadge();
 
-    // Limpiar Carrito
-    localStorage.removeItem('mariachi_cart');
-    renderCart();
-    if (typeof updateCartBadge === 'function') updateCartBadge();
-
-    // Mostrar Modal Bootstrap
-    const modalEl = document.getElementById('modalOrderSuccess');
-    if (modalEl && window.bootstrap) {
-        const modal = new bootstrap.Modal(modalEl);
-        modal.show();
+            // Mostrar Modal Bootstrap
+            const modalEl = document.getElementById('modalOrderSuccess');
+            if (modalEl && window.bootstrap) {
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            }
+        } else {
+            alert(result.detail || 'Error al procesar el pedido con el servidor.');
+        }
+    } catch(err){
+        console.error('Error procesando pedido:', err);
+        alert('No se pudo conectar con el microservicio de pedidos. Revisa la consola o conexión.');
+    } finally {
+        if (btnSubmit) {
+            btnSubmit.disabled = false;
+            btnSubmit.innerHTML = '<i class="bi bi-bag-check-fill me-2"></i>Confirmar y Realizar Pedido';
+        }
     }
 }
 
@@ -705,8 +801,7 @@ function closeOrderModal() {
 }
 
 // Solicitud de Anulación de Compra 
-
-function processAnulacion(e) {
+async function processAnulacion(e) {
     e.preventDefault();
 
     const folio = document.getElementById('anulacionFolio').value.trim();
@@ -716,26 +811,68 @@ function processAnulacion(e) {
 
     const alertEl = document.getElementById('anulacionAlert');
     const alertMsg = document.getElementById('anulacionAlertMsg');
+    const btnSubmit = document.getElementById('btn-submit-anulacion');
 
     if (!folio || !rut || !motivo) {
         alert('Por favor completa todos los campos obligatorios para solicitar la anulación.');
         return;
     }
 
-    // Actualizar estado en pedidos
-    let orders = JSON.parse(localStorage.getItem('mariachi_orders')) || [];
-    let found = orders.find(o => o.folio.toLowerCase() === folio.toLowerCase());
-    if (found) {
-        found.estado = 'Anulación Solicitada (' + motivo + ')';
-        localStorage.setItem('mariachi_orders', JSON.stringify(orders));
+    if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Procesando Anulación...';
     }
 
-    alertMsg.innerHTML = `Solicitud de anulación para el pedido <strong>${folio}</strong> ingresada con éxito (CU7). Nos pondremos en contacto al número asociado al RUT <strong>${rut}</strong>.`;
-    alertEl.classList.remove('d-none');
+    try {
+        const payload = {
+            estado: 'anulado',
+            motivo_anulacion: `${motivo}${detalle ? ' - ' + detalle : ''}`
+        };
 
-    document.getElementById('formAnulacion').reset();
+        const token = localStorage.getItem('access_token');
+         const response = await fetch(`${GATEWAY_URL}/api/v1/orders/${encodeURIComponent(folio)}/status`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': token ? `Bearer ${token}` : ''
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.status === 'success') {
+            // Actualizar estado en pedidos locales
+            let orders = JSON.parse(localStorage.getItem('mariachi_orders')) || [];
+            let found = orders.find(o => o.folio.toLowerCase() === folio.toLowerCase());
+            if (found) {
+                found.estado = 'Anulado (' + motivo + ')';
+                localStorage.setItem('mariachi_orders', JSON.stringify(orders));
+            }
+
+            alertMsg.innerHTML = `Solicitud de anulación para el pedido <strong>${folio}</strong> procesada exitosamente en MongoDB. Motivo: <em>${motivo}</em>.`;
+            alertEl.className = 'alert alert-success mt-3 rounded-3 small mb-0';
+            alertEl.classList.remove('d-none');
+
+            document.getElementById('formAnulacion').reset();
+        } else {
+            alertMsg.innerHTML = result.detail || `No se encontró el pedido <strong>${folio}</strong> en el sistema.`;
+            alertEl.className = 'alert alert-danger mt-3 rounded-3 small mb-0';
+            alertEl.classList.remove('d-none');
+        }
+    } catch (err) {
+        console.error('Error enviando anulación:', err);
+        alert('No se pudo conectar con el microservicio para procesar la anulación.');
+    } finally {
+        if (btnSubmit) {
+            btnSubmit.disabled = false;
+            btnSubmit.innerHTML = '<i class="bi bi-send-check me-1"></i> Enviar Solicitud de Anulación';
+        }
+    }
 }
+
 </script>
+
 
 <?php
 if (file_exists('includes/footer.php')) {

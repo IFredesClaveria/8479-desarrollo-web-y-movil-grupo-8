@@ -15,7 +15,8 @@ except ImportError:
 app = FastAPI(
     title="API Gateway - Taquería El Mariachi",
     description="Punto único de entrada, enrutamiento REST y agregación GraphQL para microservicios",
-    version="1.0.0"
+    version="1.0.0",
+    redirect_slashes=False
 )
 
 app.add_middleware(
@@ -128,78 +129,98 @@ graphql_app = GraphQLRouter(schema)
 
 app.include_router(graphql_app, prefix="/graphql")
 
+def normalize_target_path(service_prefix: str, path: str) -> str:
+    target = f"api/v1/{service_prefix}/{path}"
+    return target.rstrip("/")
+
 # ==========================================
 # PROXY CLIENTS
 # ==========================================
+@app.get("/api/v1/clients")
 @app.get("/api/v1/clients/{path:path}")
-async def proxy_clients_get(request: Request, path: str):
-    return await ServiceTarget(SERVICES["clients"]).forward_request(request, f"api/v1/clients/{path}")
+async def proxy_clients_get(request: Request, path: str = ""):
+    return await ServiceTarget(SERVICES["clients"]).forward_request(request, normalize_target_path("clients", path))
 
+@app.post("/api/v1/clients")
 @app.post("/api/v1/clients/{path:path}")
-async def proxy_clients_post(request: Request, path: str, body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["clients"]).forward_request(request, f"api/v1/clients/{path}")
+async def proxy_clients_post(request: Request, path: str = "", body: Optional[Any] = Body(None)):
+    return await ServiceTarget(SERVICES["clients"]).forward_request(request, normalize_target_path("clients", path))
 
+@app.put("/api/v1/clients")
 @app.put("/api/v1/clients/{path:path}")
-async def proxy_clients_put(request: Request, path: str, body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["clients"]).forward_request(request, f"api/v1/clients/{path}")
+async def proxy_clients_put(request: Request, path: str = "", body: Optional[Any] = Body(None)):
+    return await ServiceTarget(SERVICES["clients"]).forward_request(request, normalize_target_path("clients", path))
 
+@app.delete("/api/v1/clients")
 @app.delete("/api/v1/clients/{path:path}")
-async def proxy_clients_delete(request: Request, path: str):
-    return await ServiceTarget(SERVICES["clients"]).forward_request(request, f"api/v1/clients/{path}")
+async def proxy_clients_delete(request: Request, path: str = ""):
+    return await ServiceTarget(SERVICES["clients"]).forward_request(request, normalize_target_path("clients", path))
 
 # ==========================================
 # PROXY INVENTORY
 # ==========================================
+@app.get("/api/v1/inventory")
 @app.get("/api/v1/inventory/{path:path}")
-async def proxy_inventory_get(request: Request, path: str):
-    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, f"api/v1/inventory/{path}")
+async def proxy_inventory_get(request: Request, path: str = ""):
+    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, normalize_target_path("inventory", path))
 
+@app.post("/api/v1/inventory")
 @app.post("/api/v1/inventory/{path:path}")
-async def proxy_inventory_post(request: Request, path: str, body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, f"api/v1/inventory/{path}")
+async def proxy_inventory_post(request: Request, path: str = "", body: Optional[Any] = Body(None)):
+    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, normalize_target_path("inventory", path))
 
+@app.put("/api/v1/inventory")
 @app.put("/api/v1/inventory/{path:path}")
-async def proxy_inventory_put(request: Request, path: str, body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, f"api/v1/inventory/{path}")
+async def proxy_inventory_put(request: Request, path: str = "", body: Optional[Any] = Body(None)):
+    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, normalize_target_path("inventory", path))
 
+@app.delete("/api/v1/inventory")
 @app.delete("/api/v1/inventory/{path:path}")
-async def proxy_inventory_delete(request: Request, path: str):
-    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, f"api/v1/inventory/{path}")
+async def proxy_inventory_delete(request: Request, path: str = ""):
+    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, normalize_target_path("inventory", path))
 
 # ==========================================
 # PROXY ORDERS
 # ==========================================
+@app.get("/api/v1/orders")
 @app.get("/api/v1/orders/{path:path}")
-async def proxy_orders_get(request: Request, path: str):
-    return await ServiceTarget(SERVICES["orders"]).forward_request(request, f"api/v1/orders/{path}")
+async def proxy_orders_get(request: Request, path: str = ""):
+    return await ServiceTarget(SERVICES["orders"]).forward_request(request, normalize_target_path("orders", path))
 
+@app.post("/api/v1/orders")
 @app.post("/api/v1/orders/{path:path}")
-async def proxy_orders_post(request: Request, path: str, body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["orders"]).forward_request(request, f"api/v1/orders/{path}")
+async def proxy_orders_post(request: Request, path: str = "", body: Optional[Any] = Body(None)):
+    return await ServiceTarget(SERVICES["orders"]).forward_request(request, normalize_target_path("orders", path))
 
+@app.put("/api/v1/orders")
 @app.put("/api/v1/orders/{path:path}")
-async def proxy_orders_put(request: Request, path: str, body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["orders"]).forward_request(request, f"api/v1/orders/{path}")
+async def proxy_orders_put(request: Request, path: str = "", body: Optional[Any] = Body(None)):
+    return await ServiceTarget(SERVICES["orders"]).forward_request(request, normalize_target_path("orders", path))
 
+@app.delete("/api/v1/orders")
 @app.delete("/api/v1/orders/{path:path}")
-async def proxy_orders_delete(request: Request, path: str):
-    return await ServiceTarget(SERVICES["orders"]).forward_request(request, f"api/v1/orders/{path}")
+async def proxy_orders_delete(request: Request, path: str = ""):
+    return await ServiceTarget(SERVICES["orders"]).forward_request(request, normalize_target_path("orders", path))
 
 # ==========================================
 # PROXY PAYMENTS
 # ==========================================
+@app.get("/api/v1/payments")
 @app.get("/api/v1/payments/{path:path}")
-async def proxy_payments_get(request: Request, path: str):
-    return await ServiceTarget(SERVICES["payments"]).forward_request(request, f"api/v1/payments/{path}")
+async def proxy_payments_get(request: Request, path: str = ""):
+    return await ServiceTarget(SERVICES["payments"]).forward_request(request, normalize_target_path("payments", path))
 
+@app.post("/api/v1/payments")
 @app.post("/api/v1/payments/{path:path}")
-async def proxy_payments_post(request: Request, path: str, body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["payments"]).forward_request(request, f"api/v1/payments/{path}")
+async def proxy_payments_post(request: Request, path: str = "", body: Optional[Any] = Body(None)):
+    return await ServiceTarget(SERVICES["payments"]).forward_request(request, normalize_target_path("payments", path))
 
+@app.put("/api/v1/payments")
 @app.put("/api/v1/payments/{path:path}")
-async def proxy_payments_put(request: Request, path: str, body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["payments"]).forward_request(request, f"api/v1/payments/{path}")
+async def proxy_payments_put(request: Request, path: str = "", body: Optional[Any] = Body(None)):
+    return await ServiceTarget(SERVICES["payments"]).forward_request(request, normalize_target_path("payments", path))
 
+@app.delete("/api/v1/payments")
 @app.delete("/api/v1/payments/{path:path}")
-async def proxy_payments_delete(request: Request, path: str):
-    return await ServiceTarget(SERVICES["payments"]).forward_request(request, f"api/v1/payments/{path}")
+async def proxy_payments_delete(request: Request, path: str = ""):
+    return await ServiceTarget(SERVICES["payments"]).forward_request(request, normalize_target_path("payments", path))

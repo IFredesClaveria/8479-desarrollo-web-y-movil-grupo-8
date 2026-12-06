@@ -8,6 +8,12 @@
 $basePath = (strpos($_SERVER['PHP_SELF'], '/admin/') !== false) ? '../' : '';
 ?>
 
+<footer class="bg-white border-top py-3 mt-5">
+    <div class="container-fluid text-center text-muted small">
+        © <?php echo date('Y'); ?> <strong>Taquería El Mariachi</strong> — Panel de Administración
+    </div>
+</footer>
+
 <!-- Bootstrap 5 JS Bundle (Requerido para el funcionamiento de Modales y Dropdowns) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 

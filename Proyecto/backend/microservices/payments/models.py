@@ -1,14 +1,15 @@
 from pydantic import BaseModel
+from typing import Optional
 
 class PaymentRequest(BaseModel):
     order_id: str
     monto: float
-    medio_pago: str  # webpay, efectivo
+    medio_pago: str = "webpay"  # webpay, servipag, transferencia, efectivo
 
 class PaymentOut(BaseModel):
-    id: str
+    payment_id: str
     order_id: str
     monto: float
     medio_pago: str
     estado: str = "aprobado"
-    fecha: str
+    transaction_date: str

@@ -7,6 +7,13 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+$sessionToken    = $_SESSION['access_token'] ?? '';
+$sessionUserId   = $_SESSION['user_id'] ?? '';
+$sessionClientId = $_SESSION['client_id'] ?? '';
+$sessionNombre   = $_SESSION['nombre'] ?? $_SESSION['user_name'] ?? '';
+$sessionEmail    = $_SESSION['email'] ?? '';
+$sessionRut      = $_SESSION['rut'] ?? '';
+
 if (file_exists('includes/header.php')) {
     include 'includes/header.php';
 } elseif (file_exists('header.php')) {
@@ -354,6 +361,35 @@ if (file_exists('includes/navbar.php')) {
     </div>
 </div>
 
+<div class="modal fade" id="modalSessionRequired" tabindex="-1" aria-labelledby="modalSessionRequiredLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-mariachi text-white py-3">
+                <h5 class="modal-title font-mariachi fs-3 text-gold" id="modalSessionRequiredLabel">
+                    <i class="bi bi-shield-lock-fill me-2"></i>Inicia Sesión para Continuar
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <div class="mb-3">
+                    <span class="display-4 text-warning"><i class="bi bi-person-exclamation"></i></span>
+                </div>
+                <h5 class="fw-bold text-mariachi mb-2">No se detectó una sesión activa</h5>
+                <p class="text-muted mb-0">
+                    Para confirmar tu pedido y asociarlo a tu cuenta, necesitas iniciar sesión primero. Tus productos seguirán guardados en el carrito.
+                </p>
+            </div>
+            <div class="modal-footer bg-light justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+                <a href="login.php" class="btn btn-gold text-dark fw-bold rounded-pill px-4 shadow-sm">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Ir a Iniciar Sesión
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
 
@@ -624,18 +660,25 @@ async function processOrder(e) {
     const discountAmount = Math.round(subtotal * appliedDiscount);
     const total = Math.max(0, subtotal + shippingCost - discountAmount);
 
-    const token = localStorage.getItem('access_token') || SESSION_DATA.token;
-    const clientId = localStorage.getItem('client_id') || localStorage.getItem('user_id') || SESSION_DATA.clientId || SESSION_DATA.userId;
+    const session = (typeof SESSION_DATA !== 'undefined') ? SESSION_DATA : {};
+    const token = localStorage.getItem('access_token') || session.token;
+    const clientId = localStorage.getItem('client_id') || localStorage.getItem('user_id') || session.clientId || session.userId;
 
     if (!clientId || !token) {
-        alert('No se detectó una sesión activa válida. Por favor, inicia sesión para realizar tu pedido.');
         localStorage.removeItem('user_name');
         localStorage.removeItem('user_email');
         localStorage.removeItem('user_rut');
         localStorage.removeItem('user_id');
         localStorage.removeItem('client_id');
         localStorage.removeItem('access_token');
-        window.location.href = 'login.php';
+
+        const sessionModalEl = document.getElementById('modalSessionRequired');
+        if (sessionModalEl && window.bootstrap) {
+            const sessionModal = new bootstrap.Modal(sessionModalEl);
+            sessionModal.show();
+        } else {
+            window.location.href = 'login.php';
+        }
         return;
     }
 
@@ -652,7 +695,7 @@ async function processOrder(e) {
         }))
     };
 
-      const btnSubmit = document.getElementById('btn-submit-order');
+    const btnSubmit = document.getElementById('btn-submit-order');
     if (btnSubmit) {
         btnSubmit.disabled = true;
         btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Procesando Pedido...';
@@ -674,6 +717,30 @@ async function processOrder(e) {
             const orderData = result.data;
             const orderFolio = orderData.order_id || 'MAR-1040';
             const fechaHora = new Date().toLocaleString('es-CL');
+
+            let paymentId = 'PENDIENTE';
+            let paymentEstado = 'pendiente';
+            try {
+                const payResponse = await fetch(`${GATEWAY_URL}/api/v1/payments`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        order_id: orderFolio,
+                        monto: total,
+                        medio_pago: paymentVal
+                    })
+                });
+                const payResult = await payResponse.json();
+                if (payResponse.ok && payResult.status === 'success' && payResult.data) {
+                    paymentId = payResult.data.payment_id || 'PAY-OK';
+                    paymentEstado = payResult.data.estado || 'aprobado';
+                }
+            } catch (payErr) {
+                console.error('Error al registrar pago en mariachi-payments:', payErr);
+            }
 
             // Construir la Boleta Digital
             let receiptItemsHtml = '';
@@ -708,7 +775,8 @@ async function processOrder(e) {
                             <strong>Teléfono:</strong> ${telefono}<br>
                             <strong>Email:</strong> ${email}<br>
                             <strong>Comuna:</strong> ${comunaNombre}<br>
-                            <strong>Pago:</strong> ${paymentLabels[paymentVal]}
+                            <strong>Pago:</strong> ${paymentLabels[paymentVal]}<br>
+                            <strong>ID Transacción:</strong> <span class="text-success fw-bold">${paymentId}</span> (${paymentEstado})
                         </div>
                     </div>
 

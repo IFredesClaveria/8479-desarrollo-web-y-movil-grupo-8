@@ -257,6 +257,28 @@ def list_users(
         "data": clean_data
     }
 
+@app.get("/api/v1/clients/{id}", status_code=status.HTTP_200_OK)
+def get_client_by_id(id: str):
+    user = users_collection.find_one({"$or": [{"id": id}, {"client_id": id}]})
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Usuario con ID '{id}' no encontrado.")
+    return {
+        "status": "success",
+        "data": {
+            "client_id": user.get("client_id"),
+            "user_id": user["id"],
+            "rut": user.get("rut", ""),
+            "nombre": user.get("nombre", ""),
+            "email": user.get("email", ""),
+            "telefono": user.get("telefono"),
+            "comuna": user.get("comuna"),
+            "direccion": user.get("direccion"),
+            "rol": user.get("rol", ""),
+            "estado": user.get("estado", ""),
+            "created_at": user.get("created_at", "")
+        }
+    }
+
 # SVC-CLI-05: PUT /api/v1/clients/{id}/role
 @app.put("/api/v1/clients/{id}/role", status_code=status.HTTP_200_OK)
 def update_user_role(id: str, payload: UpdateUserRole):

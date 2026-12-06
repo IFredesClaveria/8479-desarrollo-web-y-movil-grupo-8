@@ -84,7 +84,7 @@ class Query:
             if res_clients.status_code != 200:
                 return None
             
-            client_json = res_clients.json().get("data", {})
+            client_json = res_clients.json().get("data", {}) if res_clients.status_code == 200 else {}
 
             # 2. Consulta al microservicio de Pedidos (Orders)
             url_orders = f"{SERVICES['orders']}/api/v1/orders?client_id={client_id}"
@@ -95,8 +95,8 @@ class Query:
                 raw_orders = res_orders.json().get("data", [])
                 for o in raw_orders:
                     items = [
-                        OrderItemGraphQL(
-                            producto_id=str(item.get("producto_id", "")),
+                        OrderItemGraphQL( 
+                            producto_id=str(item.get("product_id", item.get("producto_id", ""))),
                             nombre=str(item.get("nombre", "")),
                             cantidad=int(item.get("cantidad", 1)),
                             precio_unitario=float(item.get("precio_unitario", 0.0))
@@ -105,7 +105,7 @@ class Query:
                     orders_list.append(
                         OrderGraphQL(
                             id=str(o.get("id", "")),
-                            fecha=str(o.get("fecha", "")),
+                            fecha=str(o.get("created_at", o.get("fecha", ""))),
                             total=float(o.get("total", 0.0)),
                             estado=str(o.get("estado", "")),
                             items=items

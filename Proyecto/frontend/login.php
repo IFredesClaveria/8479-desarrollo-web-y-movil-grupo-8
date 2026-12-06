@@ -1,14 +1,43 @@
 <?php
 // login.php - Autenticación de Usuarios y Registro de Clientes
 
-$GATEWAY_URL = getenv('GATEWAY_URL') ?: 'localhost:8000';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$GATEWAY_URL = getenv('GATEWAY_URL') ?: 'http://localhost:8000';
+
+// Determinar pestaña activa mediante parámetro GET
+$action = isset($_GET['action']) ? $_GET['action'] : 'login';
+
+if ($action === 'logout') {
+    $_SESSION = [];
+    if (ini_get("session.use_cookies")) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000,
+            $params["path"], $params["domain"],
+            $params["secure"], $params["httponly"]
+        );
+    }
+    session_destroy();
+    echo "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'><title>Cerrando sesión...</title></head><body>
+    <script>
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('user_id');
+        localStorage.removeItem('client_id');
+        localStorage.removeItem('user_name');
+        localStorage.removeItem('user_email');
+        localStorage.removeItem('user_rut');
+        localStorage.removeItem('user_role');
+        localStorage.removeItem('mariachi_orders');
+        window.location.href = 'index.php';
+    </script></body></html>";
+    exit;
+}
 
 $pageTitle = "Acceso y Registro";
 include 'includes/header.php';
 include 'includes/navbar.php';
-
-// Determinar pestaña activa mediante parámetro GET
-$action = isset($_GET['action']) ? $_GET['action'] : 'login';
 
 $mensajeExito = '';
 $mensajeError = '';
@@ -37,22 +66,39 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
             $result = json_decode($response, true);
 
             if($httpCode === 200 && isset($result['data']['access_token'])){
-                if(session_status() === PHP_SESSION_NONE){ session_start(); }
                 $_SESSION['access_token'] = $result['data']['access_token'];
-                $_SESSION['user_id'] = $result['data']['user_id'];
-                $_SESSION['client_id'] = $result['data']['client_id'] ?? null;
-                $_SESSION['nombre'] = $result['data']['nombre'];
-                $_SESSION['email'] = $result['data']['email'];
-                $_SESSION['rol'] = $result['data']['rol'];
+                $_SESSION['user_id'] = $result['data']['user_id'] ?? '';
+                $_SESSION['client_id'] = $result['data']['client_id'] ?? '';
+                $_SESSION['nombre'] = $result['data']['nombre'] ?? '';
+                $_SESSION['email'] = $result['data']['email'] ?? '';
+                $_SESSION['rut'] = $result['data']['rut'] ?? '';
+                $_SESSION['rol'] = $result['data']['rol'] ?? 'cliente';
 
-                $tokenJs = json_encode($result['data']['access_token']);
-                $nombreJs = json_encode($result['data']['nombre']);
-                $rolJs = json_encode($result['data']['rol']);
-                $targetUrl = ($result['data']['rol'] === 'admin') ? 'admin/index.php' : 'index.php';
+                $tokenJs    = json_encode($result['data']['access_token']);
+                $userIdJs   = json_encode($result['data']['user_id'] ?? '');
+                $clientIdJs = json_encode($result['data']['client_id'] ?? '');
+                $nombreJs   = json_encode($result['data']['nombre'] ?? '');
+                $emailJs    = json_encode($result['data']['email'] ?? '');
+                $rutJs      = json_encode($result['data']['rut'] ?? '');
+                $rolJs      = json_encode($result['data']['rol'] ?? 'cliente');
+                $targetUrl  = ($result['data']['rol'] === 'admin') ? 'admin/index.php' : 'index.php';
                 $jsSync = "<script>
+                    localStorage.removeItem('mariachi_orders');
                     localStorage.setItem('access_token', {$tokenJs});
+                    localStorage.setItem('user_id', {$userIdJs});
                     localStorage.setItem('user_name', {$nombreJs});
+                    localStorage.setItem('user_email', {$emailJs});
                     localStorage.setItem('user_role', {$rolJs});
+                    if ({$clientIdJs}) {
+                        localStorage.setItem('client_id', {$clientIdJs});
+                    } else {
+                        localStorage.removeItem('client_id');
+                    }
+                    if ({$rutJs}) {
+                        localStorage.setItem('user_rut', {$rutJs});
+                    } else {
+                        localStorage.removeItem('user_rut');
+                    }
                     if (typeof checkSessionNavbar === 'function') { checkSessionNavbar(); }
                     setTimeout(function() { window.location.href = '{$targetUrl}'; }, 1500);
                 </script>";

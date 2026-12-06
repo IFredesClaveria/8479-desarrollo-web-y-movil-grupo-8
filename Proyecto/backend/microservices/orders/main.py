@@ -13,7 +13,8 @@ from models import OrderItem, OrderCreate, OrderStatusUpdate, OrderOut
 app = FastAPI(
     title="Taquería El Mariachi - Microservicio Orders & Despacho",
     description="Subsistema de Control de Pedidos, Cálculo de Totales y Seguimiento de Despacho",
-    version="1.0.0"
+    version="1.0.0",
+    redirect_slashes=False
 )
 
 app.add_middleware(
@@ -79,6 +80,21 @@ def create_order(payload: OrderCreate):
     }
     
     orders_collection.insert_one(new_order)
+
+    try:
+        products_col = db["products"]
+        for it in payload.items:
+            base_pid = it.product_id.split("_custom_")[0] if "_custom_" in it.product_id else it.product_id
+            qty = int(it.cantidad) if it.cantidad else 1
+            products_col.update_one(
+                {"id": base_pid},
+                {"$inc": {"stock": -qty}}
+            )
+            prod = products_col.find_one({"id": base_pid})
+            if prod and prod.get("stock", 0) <= 0:
+                products_col.update_one({"id": base_pid}, {"$set": {"disponible": False, "stock": 0}})
+    except Exception as err:
+        print(f"Error al descontar stock en MongoDB: {err}")
     
     return {
         "status": "success",
@@ -107,15 +123,17 @@ def get_order_by_id(id: str):
 
 # SVC-ORD-03: GET /api/v1/orders
 @app.get("/api/v1/orders", status_code=status.HTTP_200_OK)
-@app.get("/api/v1/orders", status_code=status.HTTP_200_OK)
 def list_orders(
     status_filter: Optional[str] = Query(None, alias="status"),
+    client_id: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100)
 ):
     query = {}
     if status_filter and status_filter.lower() != "todos":
         query["estado"] = status_filter.lower()
+    if client_id:
+        query["client_id"] = client_id
     
     total_matching = orders_collection.count_documents(query)
     skip = (page - 1) * limit

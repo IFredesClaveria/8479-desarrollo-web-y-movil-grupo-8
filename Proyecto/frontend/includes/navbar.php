@@ -48,7 +48,11 @@
                         <i class="bi bi-envelope me-1"></i> Contacto
                     </a>
                 </li>
-                
+                <li class="nav-item ms-lg-2 mt-2 mt-lg-0 d-none" id="nav-admin-item">
+                    <a id="nav-admin-btn" href="admin/index.php" class="btn btn-outline-warning text-gold fw-bold rounded-pill px-3 shadow-sm w-100 w-lg-auto text-center">
+                        <i class="bi bi-shield-lock-fill me-1"></i> Panel Admin
+                    </a>
+                </li>
                 <!-- Botón de Acceso -->
                 <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                     <a id="nav-auth-btn" href="login.php" class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto text-center">

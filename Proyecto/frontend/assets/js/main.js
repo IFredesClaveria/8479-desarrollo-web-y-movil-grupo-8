@@ -44,6 +44,16 @@ function checkSessionNavbar() {
             authBtn.href = 'login.php';
         }
     }
+    
+    const userRole = localStorage.getItem('user_role');
+    const adminItem = document.getElementById('nav-admin-item');
+    if (adminItem) {
+        if (token && userRole === 'admin') {
+            adminItem.classList.remove('d-none');
+        } else {
+            adminItem.classList.add('d-none');
+        }
+    }
 }
 
 // Función para formatear dinero en CLP

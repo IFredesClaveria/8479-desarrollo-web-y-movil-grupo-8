@@ -340,7 +340,6 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
 </div>
 
 <script src="assets/js/main.js"></script>
-<script src="assets/js/login.js"></script>
 
 <?php include 'includes/footer.php'; ?>
 

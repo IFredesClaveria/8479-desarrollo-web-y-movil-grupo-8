@@ -90,55 +90,52 @@ include 'includes/navbar.php';
                     <div class="avatar-circle mx-auto mb-3 bg-white text-mariachi rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 90px; height: 90px; font-size: 2.5rem;">
                         <i class="bi bi-person-fill"></i>
                     </div>
-                    <h3 class="font-mariachi text-gold mb-1">Juan Pérez</h3>
+                    <h3 class="font-mariachi text-gold mb-1"><?php echo htmlspecialchars($perfilData['nombre']); ?></h3>
                     <span class="badge bg-gold text-dark font-weight-bold px-3 py-2 rounded-pill">
-                        <i class="bi bi-star-fill me-1"></i>Cliente Registrado
+                        <i class="bi bi-star-fill me-1"></i><?php echo ($perfilData['rol'] === 'admin') ? 'Administrador' : 'Cliente Registrado'; ?>
                     </span>
                 </div>
                 <div class="card-body p-4 bg-white">
                     <h5 class="fw-bold text-mariachi mb-3 pb-2 border-bottom border-warning d-flex align-items-center">
                         <i class="bi bi-person-vcard me-2"></i>Datos Personales
                     </h5>
-                    
                     <ul class="list-unstyled mb-4">
                         <li class="mb-3 d-flex align-items-center">
                             <i class="bi bi-card-heading text-mariachi fs-5 me-3"></i>
                             <div>
                                 <small class="text-muted d-block">RUT / Identificación</small>
-                                <strong>18.452.109-2</strong>
+                                <strong><?php echo htmlspecialchars($perfilData['rut']); ?></strong>
                             </div>
                         </li>
                         <li class="mb-3 d-flex align-items-center">
                             <i class="bi bi-envelope-fill text-mariachi fs-5 me-3"></i>
                             <div>
                                 <small class="text-muted d-block">Correo Electrónico</small>
-                                <strong>juan.perez@email.com</strong>
+                                <strong><?php echo htmlspecialchars($perfilData['email']); ?></strong>
                             </div>
                         </li>
                         <li class="mb-3 d-flex align-items-center">
                             <i class="bi bi-telephone-fill text-mariachi fs-5 me-3"></i>
                             <div>
                                 <small class="text-muted d-block">Teléfono</small>
-                                <strong>+56 9 1234 5678</strong>
+                                <strong><?php echo htmlspecialchars($perfilData['telefono']); ?></strong>
                             </div>
                         </li>
                         <li class="mb-3 d-flex align-items-center">
-                            <i class="bi bi-geo-alt-fill text-mariachi fs-5 me-3"></i>
+                            <i class="bi bi-person-badge-fill text-mariachi fs-5 me-3"></i>
                             <div>
-                                <small class="text-muted d-block">Comuna de Despacho</small>
-                                <strong>Providencia</strong>
-                            </div>
-                        </li>
-                        <li class="mb-3 d-flex align-items-start">
-                            <i class="bi bi-house-door-fill text-mariachi fs-5 me-3 mt-1"></i>
-                            <div>
-                                <small class="text-muted d-block">Dirección de Entrega</small>
-                                <strong>Av. México #1910, Dpto 402</strong>
+                                <small class="text-muted d-block">ID de Cuenta</small>
+                                <strong><?php echo htmlspecialchars($clientId); ?></strong>
                             </div>
                         </li>
                     </ul>
 
                     <div class="d-grid gap-2">
+                        <?php if (($perfilData['rol'] ?? '') === 'admin'): ?>
+                            <a href="admin/index.php" class="btn btn-gold text-dark fw-bold rounded-pill shadow-sm">
+                                <i class="bi bi-shield-lock-fill me-2"></i>Ir al Panel de Admin
+                            </a>
+                        <?php endif; ?>
                         <button class="btn btn-outline-mariachi font-weight-bold rounded-pill" data-bs-toggle="modal" data-bs-target="#modalEditarPerfil">
                             <i class="bi bi-pencil-square me-2"></i>Editar Mis Datos
                         </button>
@@ -250,24 +247,24 @@ include 'includes/navbar.php';
                 <form id="formEditarPerfil" action="perfil.php" method="POST">
                     <div class="mb-3">
                         <label for="editProfileNombre" class="form-label fw-bold">Nombre Completo</label>
-                        <input type="text" class="form-control" id="editProfileNombre" value="Juan Pérez" required>
+                        <input type="text" class="form-control" id="editProfileNombre" value="<?php echo htmlspecialchars($perfilData['nombre']); ?>" required>
                     </div>
                     <div class="mb-3">
                         <label for="editProfileTel" class="form-label fw-bold">Teléfono de Contacto *</label>
-                        <input type="tel" class="form-control" id="editProfileTel" value="+56 9 1234 5678" required>
+                        <input type="tel" class="form-control" id="editProfileTel" value="<?php echo htmlspecialchars($perfilData['telefono']); ?>" required>
                     </div>
                     <div class="mb-3">
                         <label for="editProfileComuna" class="form-label fw-bold">Comuna de Despacho *</label>
                         <select class="form-select" id="editProfileComuna" required>
-                            <option value="Providencia" selected>Providencia</option>
-                            <option value="Santiago Central">Santiago Central</option>
-                            <option value="Ñuñoa">Ñuñoa</option>
-                            <option value="Las Condes">Las Condes</option>
+                            <option value="Providencia" <?php echo ($perfilData['comuna'] === 'Providencia') ? 'selected' : ''; ?>>Providencia</option>
+                            <option value="Santiago Central" <?php echo ($perfilData['comuna'] === 'Santiago Central') ? 'selected' : ''; ?>>Santiago Central</option>
+                            <option value="Ñuñoa" <?php echo ($perfilData['comuna'] === 'Ñuñoa') ? 'selected' : ''; ?>>Ñuñoa</option>
+                            <option value="Las Condes" <?php echo ($perfilData['comuna'] === 'Las Condes') ? 'selected' : ''; ?>>Las Condes</option>
                         </select>
                     </div>
                     <div class="mb-3">
                         <label for="editProfileDir" class="form-label fw-bold">Dirección de Entrega *</label>
-                        <input type="text" class="form-control" id="editProfileDir" value="Av. México #1910, Dpto 402" required>
+                        <input type="text" class="form-control" id="editProfileDir" value="<?php echo htmlspecialchars($perfilData['direccion']); ?>" required>
                     </div>
                     <div class="modal-footer px-0 pb-0 pt-3 border-0">
                         <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>

@@ -39,11 +39,6 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link px-3 <?php echo (basename($_SERVER['PHP_SELF']) == 'perfil.php') ? 'active' : ''; ?>" href="perfil.php">
-                        <i class="bi bi-person-circle me-1"></i> Mi Perfil
-                    </a>
-                </li>
-                <li class="nav-item">
                     <a class="nav-link px-3 <?php echo (basename($_SERVER['PHP_SELF']) == 'nosotros.php') ? 'active' : ''; ?>" href="nosotros.php">
                         <i class="bi bi-people me-1"></i> Nosotros
                     </a>
@@ -54,7 +49,7 @@
                     </a>
                 </li>
                 
-                <!-- Botón de Acceso (Modal de Login CU1) -->
+                <!-- Botón de Acceso -->
                 <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                     <a id="nav-auth-btn" href="login.php" class="btn btn-gold text-dark font-weight-bold rounded-pill px-4 shadow-sm w-100 w-lg-auto text-center">
                         <i class="bi bi-person-circle me-1"></i> Iniciar Sesión
@@ -64,3 +59,20 @@
         </div>
     </div>
 </nav>
+
+<script>
+function updateCartBadge() {
+    try {
+        const cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
+        const totalItems = cart.reduce((sum, item) => sum + (parseInt(item.cantidad) || 1), 0);
+        const badge = document.getElementById('cart-badge');
+        if (badge) {
+            badge.textContent = totalItems;
+        }
+    } catch(e) {
+        console.error('Error actualizando contador del carrito:', e);
+    }
+}
+document.addEventListener('DOMContentLoaded', updateCartBadge);
+</script>
+

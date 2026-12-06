@@ -150,6 +150,7 @@ if (!empty($apiProducts)) {
         $productosMenu[] = [
             'id' => $id,
             'nombre' => $nombre,
+            'stock' => $stock,
             'categoria' => $categoriaKey,
             'categoria_nombre' => $categoriaNombre,
             'precio' => $precio,
@@ -179,19 +180,19 @@ function renderCardProducto($producto) {
     $rawPrecio = $producto['precio'];
     ?>
     <div class="col-12 col-md-6 col-lg-4 product-card-col" 
+         data-product-id="<?php echo $id; ?>"
+         data-initial-stock="<?php echo (int)($producto['stock'] ?? 0); ?>"
          data-product-name="<?php echo strtolower($nombre); ?>" 
          data-product-desc="<?php echo strtolower($descripcion); ?>"
          data-category="<?php echo $producto['categoria']; ?>">
         <div class="card h-100 border-0 shadow-sm hover-card rounded-4 overflow-hidden position-relative">
-
-            <!-- Badge de Disponibilidad -->
+            
             <div class="position-absolute top-0 end-0 m-3" style="z-index: 5;">
-                <span class="badge <?php echo $badgeClass; ?> shadow-sm px-3 py-2 rounded-pill">
+                <span class="badge <?php echo $badgeClass; ?> stock-badge shadow-sm px-3 py-2 rounded-pill">
                     <?php echo $stockTexto; ?>
                 </span>
             </div>
 
-            <!-- Imagen del Producto -->
             <div class="position-relative overflow-hidden bg-light" style="height: 210px;">
                 <img src="<?php echo $imagen; ?>" 
                      class="card-img-top w-100 h-100" 
@@ -201,7 +202,6 @@ function renderCardProducto($producto) {
                      onerror="this.src='https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=600&q=80'">
             </div>
 
-            <!-- Cuerpo de la Tarjeta -->
             <div class="card-body d-flex flex-column p-4">
                 <h3 class="card-title h5 fw-bold text-mariachi mb-2">
                     <?php echo $nombre; ?>
@@ -225,7 +225,7 @@ function renderCardProducto($producto) {
 
                         <?php if ($disponible): ?>
                             <button type="button" 
-                                    class="btn btn-gold btn-sm text-dark fw-bold rounded-pill px-3 py-2 shadow-sm"
+                                    class="btn btn-gold btn-sm btn-add-cart text-dark fw-bold rounded-pill px-3 py-2 shadow-sm"
                                     onclick="agregarAlCarrito('<?php echo $id; ?>', '<?php echo addslashes($nombre); ?>', <?php echo $rawPrecio; ?>, '<?php echo $imagen; ?>')">
                                 <i class="bi bi-cart-plus me-1"></i> +Carrito
                             </button>
@@ -442,7 +442,58 @@ const productosData = <?php echo json_encode($productosMenu); ?>;
 let currentQVProduct = null;
 let currentQVCantidad = 1;
 
+// Descuenta del stock en pantalla las unidades agregadas al carrito
+function syncStockWithCart() {
+    const cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
+    const cartCounts = {};
+    
+    cart.forEach(item => {
+        const baseId = item.base_id || item.id;
+        const qty = parseInt(item.cantidad) || 1;
+        cartCounts[baseId] = (cartCounts[baseId] || 0) + qty;
+    });
+
+    const cardCols = document.querySelectorAll('.product-card-col');
+    cardCols.forEach(col => {
+        const prodId = col.getAttribute('data-product-id');
+        const initialStock = parseInt(col.getAttribute('data-initial-stock')) || 0;
+        const inCart = cartCounts[prodId] || 0;
+        const remainingStock = Math.max(0, initialStock - inCart);
+
+        const badgeSpan = col.querySelector('.stock-badge');
+        const addBtn = col.querySelector('.btn-add-cart');
+
+        if (badgeSpan) {
+            if (remainingStock <= 0) {
+                badgeSpan.className = 'badge bg-danger stock-badge shadow-sm px-3 py-2 rounded-pill';
+                badgeSpan.textContent = inCart > 0 ? 'Agotado (en tu carrito)' : 'Agotado por hoy';
+            } else if (remainingStock <= 5) {
+                badgeSpan.className = 'badge bg-warning text-dark stock-badge shadow-sm px-3 py-2 rounded-pill';
+                badgeSpan.textContent = `¡Últimas ${remainingStock} un.!`;
+            } else {
+                badgeSpan.className = 'badge bg-success stock-badge shadow-sm px-3 py-2 rounded-pill';
+                badgeSpan.textContent = `En Stock (${remainingStock} un.)`;
+            }
+        }
+
+        if (addBtn) {
+            if (remainingStock <= 0) {
+                addBtn.disabled = true;
+                addBtn.className = 'btn btn-secondary btn-sm btn-add-cart text-white fw-bold rounded-pill px-3 py-2';
+                addBtn.innerHTML = 'Agotado';
+            } else {
+                addBtn.disabled = false;
+                addBtn.className = 'btn btn-gold btn-sm btn-add-cart text-dark fw-bold rounded-pill px-3 py-2 shadow-sm';
+                addBtn.innerHTML = '<i class="bi bi-cart-plus me-1"></i> +Carrito';
+            }
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    // 🔄 [CORRECCIÓN V9]: Sincroniza el stock visual con el carrito al cargar la página
+    syncStockWithCart();
+
     // 1. Filtrado por Categorías
     const filterButtons = document.querySelectorAll('.filter-btn');
     const categorySections = document.querySelectorAll('.category-section');
@@ -504,6 +555,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
 
 // Función Vista Rápida e Ingredientes
 
@@ -653,6 +705,8 @@ function agregarDesdeQV() {
 
     localStorage.setItem('mariachi_cart', JSON.stringify(cart));
 
+    syncStockWithCart();
+
     // Actualizar badge
     if (typeof updateCartBadge === 'function') {
         updateCartBadge();
@@ -690,7 +744,6 @@ function md5Hash(str) {
 }
 
 // Agregar rápido
-
 function agregarAlCarrito(id, nombre, precio, imagen) {
     let cart = JSON.parse(localStorage.getItem('mariachi_cart')) || [];
     
@@ -708,6 +761,8 @@ function agregarAlCarrito(id, nombre, precio, imagen) {
     }
 
     localStorage.setItem('mariachi_cart', JSON.stringify(cart));
+
+    syncStockWithCart();
 
     if (typeof updateCartBadge === 'function') {
         updateCartBadge();

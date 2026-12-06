@@ -2,6 +2,80 @@
 
 // perfil.php - Mi Perfil de Cliente e Historial de Pedidos
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (empty($_SESSION['access_token']) || empty($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
+$GATEWAY_URL = getenv('GATEWAY_URL') ?: 'http://localhost:8000';
+$clientId = !empty($_SESSION['client_id']) ? $_SESSION['client_id'] : $_SESSION['user_id'];
+
+$perfilData = [
+    'nombre'    => $_SESSION['nombre'] ?? 'Usuario',
+    'rut'       => !empty($_SESSION['rut']) ? $_SESSION['rut'] : 'No registrado',
+    'email'     => $_SESSION['email'] ?? 'No registrado',
+    'telefono'  => 'No registrado',
+    'comuna'    => 'No registrada',
+    'direccion' => 'No registrada',
+    'rol'       => $_SESSION['rol'] ?? 'cliente',
+    'orders'    => []
+];
+
+$graphqlQuery = json_encode([
+    'query' => 'query($cid: String!) {
+        resumenCliente(clientId: $cid) {
+            clientId
+            userId
+            rut
+            nombre
+            email
+            telefono
+            rol
+            estado
+            orders {
+                id
+                fecha
+                total
+                estado
+                items {
+                    productoId
+                    nombre
+                    cantidad
+                    precioUnitario
+                }
+            }
+        }
+    }',
+    'variables' => ['cid' => $clientId]
+]);
+
+$ch = curl_init($GATEWAY_URL . '/graphql');
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_POST, true);
+curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+curl_setopt($ch, CURLOPT_POSTFIELDS, $graphqlQuery);
+$gqlResponse = curl_exec($ch);
+$gqlHttpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+if ($gqlHttpCode === 200 && $gqlResponse) {
+    $gqlData = json_decode($gqlResponse, true);
+    if (!empty($gqlData['data']['resumenCliente'])) {
+        $rc = $gqlData['data']['resumenCliente'];
+        $perfilData['nombre']   = !empty($rc['nombre']) ? $rc['nombre'] : $perfilData['nombre'];
+        $perfilData['rut']      = !empty($rc['rut']) ? $rc['rut'] : $perfilData['rut'];
+        $perfilData['email']    = !empty($rc['email']) ? $rc['email'] : $perfilData['email'];
+        $perfilData['telefono'] = !empty($rc['telefono']) ? $rc['telefono'] : $perfilData['telefono'];
+        $perfilData['rol']      = !empty($rc['rol']) ? $rc['rol'] : $perfilData['rol'];
+        $perfilData['orders']   = $rc['orders'] ?? [];
+    }
+}
+
 $pageTitle = "Mi Perfil";
 include 'includes/header.php';
 include 'includes/navbar.php';
@@ -68,9 +142,9 @@ include 'includes/navbar.php';
                         <button class="btn btn-outline-mariachi font-weight-bold rounded-pill" data-bs-toggle="modal" data-bs-target="#modalEditarPerfil">
                             <i class="bi bi-pencil-square me-2"></i>Editar Mis Datos
                         </button>
-                        <button type="button" onclick="logout()" class="btn btn-outline-danger font-weight-bold rounder-pill">
+                        <a href="login.php?action=logout" class="btn btn-outline-danger font-weight-bold rounded-pill">
                             <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
-                        </button>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -99,44 +173,45 @@ include 'includes/navbar.php';
                                 <th>Folio Pedido</th>
                                 <th>Fecha</th>
                                 <th>Total</th>
-                                <th>Medio Pago</th>
                                 <th>Estado Despacho</th>
                                 <th class="text-end">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td><strong class="text-mariachi">#MAR-1042</strong></td>
-                                <td>06 Nov 2026, 14:15</td>
-                                <td class="fw-bold text-success">$18.470</td>
-                                <td><span class="badge bg-light text-dark border">WebPay Aprobado</span></td>
-                                <td>
-                                    <span class="badge bg-warning-subtle text-warning-emphasis fw-bold px-3 py-2 rounded-pill">
-                                        <i class="bi bi-fire me-1"></i>En Preparación
-                                    </span>
-                                </td>
-                                <td class="text-end">
-                                    <button class="btn btn-sm btn-mariachi rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalDetallePedido">
-                                        <i class="bi bi-eye-fill me-1"></i>Ver Detalle
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td><strong class="text-mariachi">#MAR-1020</strong></td>
-                                <td>01 Nov 2026, 20:30</td>
-                                <td class="fw-bold text-success">$12.480</td>
-                                <td><span class="badge bg-light text-dark border">Efectivo</span></td>
-                                <td>
-                                    <span class="badge bg-success fw-bold px-3 py-2 rounded-pill">
-                                        <i class="bi bi-check-circle-fill me-1"></i>Entregado 🛵
-                                    </span>
-                                </td>
-                                <td class="text-end">
-                                    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalDetallePedido">
-                                        <i class="bi bi-eye-fill me-1"></i>Ver Detalle
-                                    </button>
-                                </td>
-                            </tr>
+                            <?php if (empty($perfilData['orders'])): ?>
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <i class="bi bi-bag-x fs-1 d-block mb-2 opacity-50"></i>
+                                        Aún no tienes pedidos registrados en el sistema.
+                                    </td>
+                                </tr>
+                            <?php else: ?>
+                                <?php foreach ($perfilData['orders'] as $ord):
+                                    $estadoRaw = strtolower($ord['estado'] ?? 'en_preparacion');
+                                    if ($estadoRaw === 'entregado') {
+                                        $badgeHtml = '<span class="badge bg-success fw-bold px-3 py-2 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i>Entregado 🛵</span>';
+                                    } elseif ($estadoRaw === 'anulado') {
+                                        $badgeHtml = '<span class="badge bg-danger fw-bold px-3 py-2 rounded-pill"><i class="bi bi-x-circle-fill me-1"></i>Anulado</span>';
+                                    } elseif ($estadoRaw === 'en_camino') {
+                                        $badgeHtml = '<span class="badge bg-info text-dark fw-bold px-3 py-2 rounded-pill"><i class="bi bi-truck me-1"></i>En Camino</span>';
+                                    } else {
+                                        $badgeHtml = '<span class="badge bg-warning-subtle text-warning-emphasis fw-bold px-3 py-2 rounded-pill"><i class="bi bi-fire me-1"></i>En Preparación</span>';
+                                    }
+                                    $fechaFmt = !empty($ord['fecha']) ? date('d M Y, H:i', strtotime($ord['fecha'])) : '-';
+                                ?>
+                                <tr>
+                                    <td><strong class="text-mariachi">#<?php echo htmlspecialchars($ord['id']); ?></strong></td>
+                                    <td><?php echo htmlspecialchars($fechaFmt); ?></td>
+                                    <td class="fw-bold text-success">$<?php echo number_format((float)($ord['total'] ?? 0), 0, ',', '.'); ?></td>
+                                    <td><?php echo $badgeHtml; ?></td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-sm btn-mariachi rounded-pill px-3" onclick="verDetallePedido('<?php echo htmlspecialchars($ord['id'], ENT_QUOTES); ?>')">
+                                            <i class="bi bi-eye-fill me-1"></i>Ver Detalle
+                                        </button>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
@@ -155,7 +230,6 @@ include 'includes/navbar.php';
                     Ir a Anulaciones
                 </a>
             </div>
-
         </div>
     </div>
 </div>
@@ -215,42 +289,11 @@ include 'includes/navbar.php';
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-mariachi text-white p-3">
                 <h5 class="modal-title font-mariachi fs-4" id="modalDetallePedidoLabel">
-                    <i class="bi bi-receipt me-2"></i>Detalle de Pedido #MAR-1042
+                    <i class="bi bi-receipt me-2"></i>Detalle de Pedido
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-4 bg-white">
-                <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
-                    <span class="text-muted">Fecha de Pedido:</span>
-                    <strong>06 Nov 2026, 14:15 hrs</strong>
-                </div>
-                <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
-                    <span class="text-muted">Dirección de Despacho:</span>
-                    <strong>Av. México #1910, Providencia</strong>
-                </div>
-
-                <h6 class="fw-bold text-mariachi mb-2">Desglose de Ítems:</h6>
-                <ul class="list-group list-group-flush mb-3">
-                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                        <div>
-                            <strong>2x Tacos al Pastor</strong><br>
-                            <small class="text-muted">$5.990 c/u</small>
-                        </div>
-                        <span class="fw-bold">$11.980</span>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                        <div>
-                            <strong>1x Burrito Supreme</strong><br>
-                            <small class="text-muted">$6.490 c/u</small>
-                        </div>
-                        <span class="fw-bold">$6.490</span>
-                    </li>
-                </ul>
-
-                <div class="bg-light p-3 rounded-3 d-flex justify-content-between align-items-center">
-                    <span class="fw-bold fs-5 text-dark">Total Pagado:</span>
-                    <span class="fw-bold fs-4 text-mariachi">$18.470</span>
-                </div>
+            <div class="modal-body p-4 bg-white" id="modalDetalleBody">
             </div>
             <div class="modal-footer justify-content-center bg-light border-0 p-3">
                 <button type="button" class="btn btn-mariachi rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
@@ -258,6 +301,51 @@ include 'includes/navbar.php';
         </div>
     </div>
 </div>
+
+<script>
+const ordersData = <?php echo json_encode($perfilData['orders']); ?>;
+
+function verDetallePedido(orderId) {
+    const order = ordersData.find(o => o.id === orderId);
+    if (!order) return;
+
+    document.getElementById('modalDetallePedidoLabel').innerHTML = `<i class="bi bi-receipt me-2"></i>Detalle de Pedido #${order.id}`;
+
+    let itemsHtml = '';
+    if (order.items && order.items.length > 0) {
+        order.items.forEach(it => {
+            const sub = (it.cantidad || 1) * (it.precioUnitario || 0);
+            itemsHtml += `
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <div>
+                        <strong>${it.cantidad}x ${it.nombre}</strong><br>
+                        <small class="text-muted">$${Number(it.precioUnitario || 0).toLocaleString('es-CL')} c/u</small>
+                    </div>
+                    <span class="fw-bold">$${Number(sub).toLocaleString('es-CL')}</span>
+                </li>`;
+        });
+    } else {
+        itemsHtml = '<li class="list-group-item px-0 text-muted">Sin ítems registrados.</li>';
+    }
+
+    const fechaStr = order.fecha ? new Date(order.fecha).toLocaleString('es-CL') : '-';
+    document.getElementById('modalDetalleBody').innerHTML = `
+        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+            <span class="text-muted">Fecha de Pedido:</span>
+            <strong>${fechaStr}</strong>
+        </div>
+        <h6 class="fw-bold text-mariachi mb-2">Desglose de Ítems:</h6>
+        <ul class="list-group list-group-flush mb-3">${itemsHtml}</ul>
+        <div class="bg-light p-3 rounded-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold fs-5 text-dark">Total Pagado:</span>
+            <span class="fw-bold fs-4 text-mariachi">$${Number(order.total || 0).toLocaleString('es-CL')}</span>
+        </div>
+    `;
+
+    const modal = new bootstrap.Modal(document.getElementById('modalDetallePedido'));
+    modal.show();
+}
+</script>
 
 <script src="assets/js/main.js"></script>
 

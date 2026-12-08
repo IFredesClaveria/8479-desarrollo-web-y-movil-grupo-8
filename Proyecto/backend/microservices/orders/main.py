@@ -332,4 +332,26 @@ def update_order_status(
     }
 
 
+# Contrato interno (solo red privada con X-Gateway-Secret): registrar resultado de pago
+@router.put("/api/v1/orders/internal/{id}/payment", status_code=status.HTTP_200_OK)
+def attach_payment_info(id: str, payload: dict):
+    order = orders_collection.find_one({"id": id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Pedido con ID '{id}' no encontrado.")
+
+    now_iso = payload.get("payment_updated_at") or datetime.datetime.now(datetime.timezone.utc).isoformat()
+    orders_collection.update_one(
+        {"id": id},
+        {
+            "$set": {
+                "payment_id": payload.get("payment_id"),
+                "medio_pago": payload.get("medio_pago"),
+                "estado_pago": payload.get("estado_pago"),
+                "payment_updated_at": now_iso,
+            }
+        },
+    )
+    return {"status": "success", "message": "Información de pago vinculada al pedido."}
+
+
 app.include_router(router)

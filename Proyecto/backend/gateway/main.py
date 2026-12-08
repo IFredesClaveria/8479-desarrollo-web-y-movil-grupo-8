@@ -1,15 +1,13 @@
-from fastapi import FastAPI, Request, Body
+from fastapi import FastAPI, Request, Body, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, Any, List
-from config import SERVICES
+from config import SERVICES, find_matching_route
 from services import ServiceTarget
+from auth import AuthenticationPolicy, AuthorizationPolicy
 import strawberry
 from strawberry.fastapi import GraphQLRouter
 import httpx
-try:
-    from gateway_secrets import SecretProvider
-except ImportError:
-    from secrets import SecretProvider
+from gateway_secrets import SecretProvider
 
 
 app = FastAPI(
@@ -129,9 +127,52 @@ graphql_app = GraphQLRouter(schema)
 
 app.include_router(graphql_app, prefix="/graphql")
 
+auth_policy = AuthenticationPolicy()
+authz_policy = AuthorizationPolicy()
+
+
 def normalize_target_path(service_prefix: str, path: str) -> str:
     target = f"api/v1/{service_prefix}/{path}"
     return target.rstrip("/")
+
+
+async def authorize_and_forward(request: Request, service_name: str, path: str) -> Any:
+    target_subpath = normalize_target_path(service_name, path)
+    full_path = f"/{target_subpath}"
+    route_policy = find_matching_route(request.method, full_path)
+
+    if not route_policy:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ruta o método HTTP no permitido por el API Gateway",
+        )
+
+    token = auth_policy.extract_bearer_token(request.headers.get("Authorization"))
+    user_context: Optional[dict] = None
+
+    if route_policy.is_public:
+        if token:
+            try:
+                user_context = auth_policy.validate_token(token)
+            except HTTPException:
+                user_context = None
+    else:
+        if not token:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Se requiere token de autenticación Bearer",
+            )
+        user_context = auth_policy.validate_token(token)
+        if not authz_policy.check_permission(user_context.get("rol", ""), route_policy.allowed_roles):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tiene permisos suficientes para acceder a este recurso",
+            )
+
+    return await ServiceTarget(SERVICES[service_name]).forward_request(
+        request, target_subpath, user_context=user_context
+    )
+
 
 # ==========================================
 # PROXY CLIENTS
@@ -139,22 +180,26 @@ def normalize_target_path(service_prefix: str, path: str) -> str:
 @app.get("/api/v1/clients")
 @app.get("/api/v1/clients/{path:path}")
 async def proxy_clients_get(request: Request, path: str = ""):
-    return await ServiceTarget(SERVICES["clients"]).forward_request(request, normalize_target_path("clients", path))
+    return await authorize_and_forward(request, "clients", path)
+
 
 @app.post("/api/v1/clients")
 @app.post("/api/v1/clients/{path:path}")
 async def proxy_clients_post(request: Request, path: str = "", body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["clients"]).forward_request(request, normalize_target_path("clients", path))
+    return await authorize_and_forward(request, "clients", path)
+
 
 @app.put("/api/v1/clients")
 @app.put("/api/v1/clients/{path:path}")
 async def proxy_clients_put(request: Request, path: str = "", body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["clients"]).forward_request(request, normalize_target_path("clients", path))
+    return await authorize_and_forward(request, "clients", path)
+
 
 @app.delete("/api/v1/clients")
 @app.delete("/api/v1/clients/{path:path}")
 async def proxy_clients_delete(request: Request, path: str = ""):
-    return await ServiceTarget(SERVICES["clients"]).forward_request(request, normalize_target_path("clients", path))
+    return await authorize_and_forward(request, "clients", path)
+
 
 # ==========================================
 # PROXY INVENTORY
@@ -162,22 +207,26 @@ async def proxy_clients_delete(request: Request, path: str = ""):
 @app.get("/api/v1/inventory")
 @app.get("/api/v1/inventory/{path:path}")
 async def proxy_inventory_get(request: Request, path: str = ""):
-    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, normalize_target_path("inventory", path))
+    return await authorize_and_forward(request, "inventory", path)
+
 
 @app.post("/api/v1/inventory")
 @app.post("/api/v1/inventory/{path:path}")
 async def proxy_inventory_post(request: Request, path: str = "", body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, normalize_target_path("inventory", path))
+    return await authorize_and_forward(request, "inventory", path)
+
 
 @app.put("/api/v1/inventory")
 @app.put("/api/v1/inventory/{path:path}")
 async def proxy_inventory_put(request: Request, path: str = "", body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, normalize_target_path("inventory", path))
+    return await authorize_and_forward(request, "inventory", path)
+
 
 @app.delete("/api/v1/inventory")
 @app.delete("/api/v1/inventory/{path:path}")
 async def proxy_inventory_delete(request: Request, path: str = ""):
-    return await ServiceTarget(SERVICES["inventory"]).forward_request(request, normalize_target_path("inventory", path))
+    return await authorize_and_forward(request, "inventory", path)
+
 
 # ==========================================
 # PROXY ORDERS
@@ -185,22 +234,26 @@ async def proxy_inventory_delete(request: Request, path: str = ""):
 @app.get("/api/v1/orders")
 @app.get("/api/v1/orders/{path:path}")
 async def proxy_orders_get(request: Request, path: str = ""):
-    return await ServiceTarget(SERVICES["orders"]).forward_request(request, normalize_target_path("orders", path))
+    return await authorize_and_forward(request, "orders", path)
+
 
 @app.post("/api/v1/orders")
 @app.post("/api/v1/orders/{path:path}")
 async def proxy_orders_post(request: Request, path: str = "", body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["orders"]).forward_request(request, normalize_target_path("orders", path))
+    return await authorize_and_forward(request, "orders", path)
+
 
 @app.put("/api/v1/orders")
 @app.put("/api/v1/orders/{path:path}")
 async def proxy_orders_put(request: Request, path: str = "", body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["orders"]).forward_request(request, normalize_target_path("orders", path))
+    return await authorize_and_forward(request, "orders", path)
+
 
 @app.delete("/api/v1/orders")
 @app.delete("/api/v1/orders/{path:path}")
 async def proxy_orders_delete(request: Request, path: str = ""):
-    return await ServiceTarget(SERVICES["orders"]).forward_request(request, normalize_target_path("orders", path))
+    return await authorize_and_forward(request, "orders", path)
+
 
 # ==========================================
 # PROXY PAYMENTS
@@ -208,19 +261,22 @@ async def proxy_orders_delete(request: Request, path: str = ""):
 @app.get("/api/v1/payments")
 @app.get("/api/v1/payments/{path:path}")
 async def proxy_payments_get(request: Request, path: str = ""):
-    return await ServiceTarget(SERVICES["payments"]).forward_request(request, normalize_target_path("payments", path))
+    return await authorize_and_forward(request, "payments", path)
+
 
 @app.post("/api/v1/payments")
 @app.post("/api/v1/payments/{path:path}")
 async def proxy_payments_post(request: Request, path: str = "", body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["payments"]).forward_request(request, normalize_target_path("payments", path))
+    return await authorize_and_forward(request, "payments", path)
+
 
 @app.put("/api/v1/payments")
 @app.put("/api/v1/payments/{path:path}")
 async def proxy_payments_put(request: Request, path: str = "", body: Optional[Any] = Body(None)):
-    return await ServiceTarget(SERVICES["payments"]).forward_request(request, normalize_target_path("payments", path))
+    return await authorize_and_forward(request, "payments", path)
+
 
 @app.delete("/api/v1/payments")
 @app.delete("/api/v1/payments/{path:path}")
 async def proxy_payments_delete(request: Request, path: str = ""):
-    return await ServiceTarget(SERVICES["payments"]).forward_request(request, normalize_target_path("payments", path))
+    return await authorize_and_forward(request, "payments", path)

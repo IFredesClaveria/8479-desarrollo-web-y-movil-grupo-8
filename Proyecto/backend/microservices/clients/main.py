@@ -116,6 +116,7 @@ def login(payload: LoginRequest, request: Request):
 
     token_payload = {
         "sub": user["id"],
+        "client_id": user.get("client_id"),
         "email": user["email"],
         "rol": user["rol"]
     }

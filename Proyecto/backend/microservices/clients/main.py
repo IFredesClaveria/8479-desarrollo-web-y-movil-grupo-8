@@ -43,7 +43,9 @@ users_collection.create_index("rut", unique=True)
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-JWT_SECRET = os.getenv("JWT_SECRET", "mariachi-super-secret-jwt-key-2026")
+JWT_SECRET = os.getenv("JWT_SECRET")
+if not JWT_SECRET:
+    raise RuntimeError("La variable de entorno requerida 'JWT_SECRET' no está configurada.")
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 
 # Función para hashear password

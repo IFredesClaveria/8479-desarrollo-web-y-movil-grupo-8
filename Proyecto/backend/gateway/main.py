@@ -4,8 +4,10 @@ from typing import Optional, Any, List
 from config import SERVICES, find_matching_route
 from services import ServiceTarget
 from auth import AuthenticationPolicy, AuthorizationPolicy
+import uuid
 import strawberry
 from strawberry.fastapi import GraphQLRouter
+from strawberry.extensions import QueryDepthLimiter, MaxTokensLimiter
 import httpx
 from gateway_secrets import SecretProvider
 
@@ -66,49 +68,85 @@ class ClientSummaryGraphQL:
 # Consulta datos del cliente y su historial de compras
 # ========================================================
 
+async def get_graphql_context(request: Request) -> dict:
+    token = auth_policy.extract_bearer_token(request.headers.get("Authorization"))
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Se requiere token de autenticación Bearer para consultar GraphQL",
+        )
+    user_context = auth_policy.validate_token(token)
+    correlation_id = request.headers.get("X-Correlation-ID") or str(uuid.uuid4())
+    return {"user": user_context, "correlation_id": correlation_id}
+
+
 @strawberry.type
 class Query:
     @strawberry.field
-    async def resumen_cliente(self, client_id: str) -> Optional[ClientSummaryGraphQL]:
-        headers = {
-            "X-Gateway-Secret": secret_provider.get_gateway_internal_secret()
-        }
+    async def resumen_cliente(self, info: strawberry.Info, client_id: str) -> Optional[ClientSummaryGraphQL]:
+        user = info.context["user"]
+        correlation_id = info.context["correlation_id"]
+        user_role = str(user.get("rol", ""))
+        user_id = str(user.get("sub", ""))
+        token_client_id = user.get("client_id")
 
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        if user_role != "admin" and client_id not in {user_id, token_client_id}:
+            raise Exception("Acceso denegado: no tiene permiso para consultar otro cliente.")
+
+        headers = {
+            "X-Gateway-Secret": secret_provider.get_gateway_internal_secret(),
+            "X-User-Id": user_id,
+            "X-User-Role": user_role,
+            "X-Correlation-ID": correlation_id,
+        }
+        if token_client_id:
+            headers["X-Client-Id"] = str(token_client_id)
+
+        async with httpx.AsyncClient(timeout=5.0) as client:
             # 1. Consulta al microservicio de Clientes
             url_clients = f"{SERVICES['clients']}/api/v1/clients/{client_id}"
-            res_clients = await client.get(url_clients, headers=headers)
+            try:
+                res_clients = await client.get(url_clients, headers=headers)
+            except httpx.RequestError:
+                raise Exception("El servicio de clientes no está disponible en este momento.")
 
-            if res_clients.status_code != 200:
+            if res_clients.status_code == 404:
                 return None
-            
-            client_json = res_clients.json().get("data", {}) if res_clients.status_code == 200 else {}
+            if res_clients.status_code != 200:
+                raise Exception(f"Error al consultar el perfil del cliente (HTTP {res_clients.status_code}).")
+
+            client_json = res_clients.json().get("data", {})
 
             # 2. Consulta al microservicio de Pedidos (Orders)
             url_orders = f"{SERVICES['orders']}/api/v1/orders?client_id={client_id}"
-            res_orders = await client.get(url_orders, headers=headers)
-            
+            try:
+                res_orders = await client.get(url_orders, headers=headers)
+            except httpx.RequestError:
+                raise Exception("El servicio de pedidos no está disponible; historial incompleto.")
+
+            if res_orders.status_code != 200:
+                raise Exception(f"No se pudo obtener el historial de pedidos (HTTP {res_orders.status_code}).")
+
             orders_list = []
-            if res_orders.status_code == 200:
-                raw_orders = res_orders.json().get("data", [])
-                for o in raw_orders:
-                    items = [
-                        OrderItemGraphQL( 
-                            producto_id=str(item.get("product_id", item.get("producto_id", ""))),
-                            nombre=str(item.get("nombre", "")),
-                            cantidad=int(item.get("cantidad", 1)),
-                            precio_unitario=float(item.get("precio_unitario", 0.0))
-                        ) for item in o.get("items", [])
-                    ]
-                    orders_list.append(
-                        OrderGraphQL(
-                            id=str(o.get("id", "")),
-                            fecha=str(o.get("created_at", o.get("fecha", ""))),
-                            total=float(o.get("total", 0.0)),
-                            estado=str(o.get("estado", "")),
-                            items=items
-                        )
+            raw_orders = res_orders.json().get("data", [])
+            for o in raw_orders:
+                items = [
+                    OrderItemGraphQL(
+                        producto_id=str(item.get("product_id", item.get("producto_id", ""))),
+                        nombre=str(item.get("nombre", "")),
+                        cantidad=int(item.get("cantidad", 1)),
+                        precio_unitario=float(item.get("precio_unitario", 0.0))
+                    ) for item in o.get("items", [])
+                ]
+                orders_list.append(
+                    OrderGraphQL(
+                        id=str(o.get("id", "")),
+                        fecha=str(o.get("created_at", o.get("fecha", ""))),
+                        total=float(o.get("total", 0.0)),
+                        estado=str(o.get("estado", "")),
+                        items=items
                     )
+                )
 
             return ClientSummaryGraphQL(
                 client_id=str(client_json.get("client_id", client_id)),
@@ -122,8 +160,15 @@ class Query:
                 orders=orders_list
             )
 
-schema = strawberry.Schema(query=Query)
-graphql_app = GraphQLRouter(schema)
+
+schema = strawberry.Schema(
+    query=Query,
+    extensions=[
+        QueryDepthLimiter(max_depth=5),
+        MaxTokensLimiter(max_token_count=150),
+    ],
+)
+graphql_app = GraphQLRouter(schema, context_getter=get_graphql_context)
 
 app.include_router(graphql_app, prefix="/graphql")
 

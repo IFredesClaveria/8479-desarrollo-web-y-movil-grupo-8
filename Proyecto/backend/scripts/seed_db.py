@@ -1,9 +1,14 @@
 from pymongo import MongoClient
+import bcrypt
 import os
-import datetime
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 DB_NAME = os.getenv("MONGO_DB_NAME", "mariachi_db")
+
+
+def hash_password(plain_password: str) -> str:
+    return bcrypt.hashpw(plain_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
 
 def seed_database():
     client = MongoClient(MONGO_URI)
@@ -14,6 +19,8 @@ def seed_database():
     print("Limpiando colección 'clients'...")
     users_collection.delete_many({})
 
+    default_seed_password = hash_password("Password123!")
+
     initial_users = [
         {
             "id": "ADM-001",
@@ -22,7 +29,7 @@ def seed_database():
             "nombre": "Admin General",
             "email": "admin@elmariachi.cl",
             "telefono": "+56974701737",
-            "password": "admin1234",
+            "password": default_seed_password,
             "rol": "admin",
             "estado": "activo",
             "comuna": None,
@@ -36,12 +43,40 @@ def seed_database():
             "nombre": "Juan Pérez",
             "email": "juan.perez@email.com",
             "telefono": "+56912345678",
-            "password": "password123",
+            "password": default_seed_password,
             "rol": "cliente",
             "estado": "activo",
             "comuna": "Providencia",
             "direccion": "Av. Mexico #1910, dpto 402",
             "created_at": "2026-11-06T10:00:00Z"
+        },
+        {
+            "id": "USR-2001",
+            "client_id": None,
+            "rut": "19.123.456-7",
+            "nombre": "Camila Soto",
+            "email": "c.soto@elmariachi.cl",
+            "telefono": "+56987654321",
+            "password": default_seed_password,
+            "rol": "cajero",
+            "estado": "activo",
+            "comuna": None,
+            "direccion": None,
+            "created_at": "2026-11-02T09:00:00Z"
+        },
+        {
+            "id": "USR-3002",
+            "client_id": None,
+            "rut": "16.890.123-K",
+            "nombre": "Rodrigo Morales",
+            "email": "r.morales@elmariachi.cl",
+            "telefono": "+56976543210",
+            "password": default_seed_password,
+            "rol": "despacho",
+            "estado": "activo",
+            "comuna": None,
+            "direccion": None,
+            "created_at": "2026-11-02T09:30:00Z"
         }
     ]
 

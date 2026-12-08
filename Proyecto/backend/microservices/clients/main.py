@@ -52,11 +52,11 @@ JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 def hash_password(password: str):
     return pwd_context.hash(password)
 
-# Función para verificar password
+# Función para verificar password (solo hashes bcrypt válidos)
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    if hashed_password.startswith("$2b$") or hashed_password.startswith("$2a$"):
-        return pwd_context.verify(plain_password, hashed_password)
-    return plain_password == hashed_password
+    if not (hashed_password.startswith("$2b$") or hashed_password.startswith("$2a$")):
+        return False
+    return pwd_context.verify(plain_password, hashed_password)
 
 # Función para emitir tokens JWT válidos
 def create_access_token(data: dict, expires_delta: int = 3600) -> str:

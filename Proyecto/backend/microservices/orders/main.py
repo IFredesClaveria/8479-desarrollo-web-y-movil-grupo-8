@@ -1,7 +1,8 @@
-from fastapi import FastAPI, HTTPException, Query, status
+from fastapi import FastAPI, APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, List
 import datetime
+import hmac
 import sys
 import os
 from pymongo import MongoClient
@@ -33,6 +34,28 @@ db = client[DB_NAME]
 orders_collection = db["orders"]
 orders_collection.create_index("id", unique=True)
 
+GATEWAY_INTERNAL_SECRET = os.getenv("GATEWAY_INTERNAL_SECRET")
+if not GATEWAY_INTERNAL_SECRET:
+    raise RuntimeError("La variable de entorno requerida 'GATEWAY_INTERNAL_SECRET' no está configurada.")
+
+
+def verify_gateway_secret(
+    x_gateway_secret: Optional[str] = Header(None, alias="X-Gateway-Secret")
+):
+    if not x_gateway_secret or not hmac.compare_digest(x_gateway_secret, GATEWAY_INTERNAL_SECRET):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acceso directo no autorizado: secreto de Gateway inválido o faltante."
+        )
+
+
+def _is_owner(order_client_id: str, x_user_id: Optional[str], x_client_id: Optional[str]) -> bool:
+    valid_ids = {i for i in (x_user_id, x_client_id) if i}
+    return order_client_id in valid_ids
+
+
+router = APIRouter(dependencies=[Depends(verify_gateway_secret)])
+
 @app.get("/")
 def health_check():
     total = orders_collection.count_documents({})
@@ -43,8 +66,17 @@ def health_check():
     }
 
 # SVC-ORD-01: POST /api/v1/orders
-@app.post("/api/v1/orders", status_code=status.HTTP_201_CREATED)
-def create_order(payload: OrderCreate):
+@router.post("/api/v1/orders", status_code=status.HTTP_201_CREATED)
+def create_order(
+    payload: OrderCreate,
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    x_client_id: Optional[str] = Header(None, alias="X-Client-Id"),
+):
+    if not x_user_role:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identidad de usuario requerida.")
+    if x_user_role == "cliente" and not _is_owner(payload.client_id, x_user_id, x_client_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No puede crear pedidos a nombre de otro cliente.")
     if not payload.items:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El pedido debe contener al menos 1 ítem.")
     
@@ -110,11 +142,20 @@ def create_order(payload: OrderCreate):
 
 
 # SVC-ORD-02: GET /api/v1/orders/{id}
-@app.get("/api/v1/orders/{id}", status_code=status.HTTP_200_OK)
-def get_order_by_id(id: str):
+@router.get("/api/v1/orders/{id}", status_code=status.HTTP_200_OK)
+def get_order_by_id(
+    id: str,
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    x_client_id: Optional[str] = Header(None, alias="X-Client-Id"),
+):
+    if not x_user_role:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identidad de usuario requerida.")
     order = orders_collection.find_one({"id": id}, {"_id": 0})
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Pedido con ID '{id}' no encontrado.")
+    if x_user_role == "cliente" and not _is_owner(order.get("client_id", ""), x_user_id, x_client_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tiene permiso para consultar un pedido ajeno.")
     return {
         "status": "success",
         "data": order
@@ -122,18 +163,30 @@ def get_order_by_id(id: str):
 
 
 # SVC-ORD-03: GET /api/v1/orders
-@app.get("/api/v1/orders", status_code=status.HTTP_200_OK)
+@router.get("/api/v1/orders", status_code=status.HTTP_200_OK)
 def list_orders(
     status_filter: Optional[str] = Query(None, alias="status"),
     client_id: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
-    limit: int = Query(10, ge=1, le=100)
+    limit: int = Query(10, ge=1, le=100),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    x_client_id: Optional[str] = Header(None, alias="X-Client-Id"),
 ):
+    if not x_user_role:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identidad de usuario requerida.")
     query = {}
     if status_filter and status_filter.lower() != "todos":
         query["estado"] = status_filter.lower()
-    if client_id:
-        query["client_id"] = client_id
+    if x_user_role == "cliente":
+        if client_id and not _is_owner(client_id, x_user_id, x_client_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tiene permiso para listar pedidos de otro cliente.")
+        query["client_id"] = client_id or x_client_id or x_user_id
+    elif x_user_role in {"admin", "cajero", "despacho"}:
+        if client_id:
+            query["client_id"] = client_id
+    else:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Rol sin permiso para consultar pedidos.")
     
     total_matching = orders_collection.count_documents(query)
     skip = (page - 1) * limit
@@ -151,11 +204,33 @@ def list_orders(
 
 
 # SVC-ORD-04: PUT /api/v1/orders/{id}/status
-@app.put("/api/v1/orders/{id}/status", status_code=status.HTTP_200_OK)
-def update_order_status(id: str, payload: OrderStatusUpdate):
+@router.put("/api/v1/orders/{id}/status", status_code=status.HTTP_200_OK)
+def update_order_status(
+    id: str,
+    payload: OrderStatusUpdate,
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    x_client_id: Optional[str] = Header(None, alias="X-Client-Id"),
+):
+    if not x_user_role:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identidad de usuario requerida.")
     order = orders_collection.find_one({"id": id}, {"_id": 0})
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Pedido con ID '{id}' no encontrado.")
+
+    nuevo_estado = payload.estado.strip().lower()
+    if x_user_role == "cliente":
+        if not _is_owner(order.get("client_id", ""), x_user_id, x_client_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tiene permiso para modificar un pedido ajeno.")
+        if nuevo_estado not in {"anulado", "cancelado"}:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Un cliente solo puede solicitar la anulación de su pedido.")
+        if order.get("estado") != "en_preparacion":
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Solo se pueden anular pedidos que estén 'en_preparacion'.")
+    elif x_user_role == "despacho":
+        if nuevo_estado not in {"en_preparacion", "en_camino", "entregado"}:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Despacho solo puede actualizar estados de preparación o entrega.")
+    elif x_user_role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Rol sin permiso para modificar el estado del pedido.")
     
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     update_fields = {
@@ -177,3 +252,6 @@ def update_order_status(id: str, payload: OrderStatusUpdate):
             "updated_at": now_iso
         }
     }
+
+
+app.include_router(router)

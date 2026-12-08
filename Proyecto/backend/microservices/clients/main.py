@@ -1,7 +1,8 @@
-from fastapi import FastAPI, HTTPException, Header, Query, status, Request
+from fastapi import FastAPI, APIRouter, Depends, HTTPException, Header, Query, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, List
 import datetime
+import hmac
 import uuid
 import sys
 import os
@@ -48,6 +49,31 @@ if not JWT_SECRET:
     raise RuntimeError("La variable de entorno requerida 'JWT_SECRET' no está configurada.")
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 
+GATEWAY_INTERNAL_SECRET = os.getenv("GATEWAY_INTERNAL_SECRET")
+if not GATEWAY_INTERNAL_SECRET:
+    raise RuntimeError("La variable de entorno requerida 'GATEWAY_INTERNAL_SECRET' no está configurada.")
+
+
+def verify_gateway_secret(
+    x_gateway_secret: Optional[str] = Header(None, alias="X-Gateway-Secret")
+):
+    if not x_gateway_secret or not hmac.compare_digest(x_gateway_secret, GATEWAY_INTERNAL_SECRET):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acceso directo no autorizado: secreto de Gateway inválido o faltante."
+        )
+
+
+def require_admin(x_user_role: Optional[str] = Header(None, alias="X-User-Role")):
+    if x_user_role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acceso denegado: se requiere rol de administrador."
+        )
+
+
+router = APIRouter(dependencies=[Depends(verify_gateway_secret)])
+
 # Función para hashear password
 def hash_password(password: str):
     return pwd_context.hash(password)
@@ -77,38 +103,20 @@ def health_check():
     }
 
 # SVC-CLI-01: POST /api/v1/clients/login
-@app.post("/api/v1/clients/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
+@router.post("/api/v1/clients/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
 def login(payload: LoginRequest, request: Request):
-
-    # ----------------------------------------------------------------- 
-    # INST 4 - BACKEND: Verificación del Secreto proveniente del Gateway 
-    # -----------------------------------------------------------------
-    gateway_secret = request.headers.get("X-Gateway-Secret")
-    secret_preview = f"{gateway_secret[:4]}****" if gateway_secret else "NINGUNO"
-    print(f"🛡️ [INST 4 - BACKEND] 'X-Gateway-Secret' recibido: '{secret_preview}' -> Acceso FACILITADO", flush=True)
-
-
-    # ----------------------------------------------------------------- 
-    # INST 5 - PERSISTENCIA: Consulta a la base de datos MongoDB 
-    # -----------------------------------------------------------------
-    print(f"🍃 [INST 5 - PERSISTENCIA] Consultando colección 'clients' en mariachi_db para email: '{payload.email}'", flush=True)
+    cid = request.headers.get("X-Correlation-ID", "-")
     user = users_collection.find_one({"email": {"$regex": f"^{payload.email}$", "$options": "i"}})
 
     if not user or not verify_password(payload.password, user["password"]):
-        print(f"❌ [AUTH SERVICE] FALLO: Credenciales inválidas para '{payload.email}'", flush=True)
+        print(f"[CLIENTS] cid={cid} login=failed reason=invalid_credentials", flush=True)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Credenciales inválidas. Verifique su email y contraseña."
         )
 
-    print(f"📄 [INST 5 - PERSISTENCIA] Documento retornado de MongoDB -> ID: '{user['id']}', Nombre: '{user['nombre']}'", flush=True)
-
-    # ----------------------------------------------------------------- 
-    # INST 3 - AUTH SERVICE: Verificación de Autorización y Token JWT 
-    # -----------------------------------------------------------------
-    print(f"🔍 [INST 3 - AUTH SERVICE] Verificando estado de cuenta ->; Estado actual: '{user['estado']}'", flush=True)
     if user["estado"] != UserStatus.ACTIVO:
-        print(f"⛔ [INST 3 - AUTH SERVICE] ACCESO DENEGADO: Cuenta inactiva/suspendida", flush=True)
+        print(f"[CLIENTS] cid={cid} login=denied user_id={user['id']} reason=inactive", flush=True)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="La cuenta se encuentra inactiva o suspendida."
@@ -121,8 +129,8 @@ def login(payload: LoginRequest, request: Request):
         "rol": user["rol"]
     }
     real_token = create_access_token(data=token_payload, expires_delta=3600)
-    
-    print(f"✅ [INST 3 - AUTH SERVICE] Autenticación APROBADA | Emitido Token JWT para rol '{user['rol']}'", flush=True)
+
+    print(f"[CLIENTS] cid={cid} login=success user_id={user['id']} rol={user['rol']}", flush=True)
     return LoginResponse(
         status="success",
         message="Autenticación exitosa",
@@ -138,7 +146,7 @@ def login(payload: LoginRequest, request: Request):
     )
 
 # SVC-CLI-02: POST /api/v1/clients/register
-@app.post("/api/v1/clients/register", status_code=status.HTTP_201_CREATED)
+@router.post("/api/v1/clients/register", status_code=status.HTTP_201_CREATED)
 def register_client(payload: ClientRegister):
 
     # Validar si el email o el rut ya existen en MongoDB
@@ -186,7 +194,7 @@ def register_client(payload: ClientRegister):
     }
 
 # SVC-CLI-03: GET /api/v1/clients/profile
-@app.get("/api/v1/clients/profile", status_code=status.HTTP_200_OK)
+@router.get("/api/v1/clients/profile", status_code=status.HTTP_200_OK)
 def get_profile(authorization: Optional[str] = Header(None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token de autorización faltante o inválido.")
@@ -223,7 +231,7 @@ def get_profile(authorization: Optional[str] = Header(None)):
     }
 
 # SVC-CLI-04: GET /api/v1/clients
-@app.get("/api/v1/clients", status_code=status.HTTP_200_OK)
+@router.get("/api/v1/clients", status_code=status.HTTP_200_OK, dependencies=[Depends(require_admin)])
 def list_users(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
@@ -260,8 +268,17 @@ def list_users(
         "data": clean_data
     }
 
-@app.get("/api/v1/clients/{id}", status_code=status.HTTP_200_OK)
-def get_client_by_id(id: str):
+@router.get("/api/v1/clients/{id}", status_code=status.HTTP_200_OK)
+def get_client_by_id(
+    id: str,
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    x_client_id: Optional[str] = Header(None, alias="X-Client-Id"),
+):
+    if not x_user_role:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identidad de usuario requerida.")
+    if x_user_role != "admin" and id not in {x_user_id, x_client_id}:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tiene permiso para consultar otro usuario.")
     user = users_collection.find_one({"$or": [{"id": id}, {"client_id": id}]})
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Usuario con ID '{id}' no encontrado.")
@@ -283,7 +300,7 @@ def get_client_by_id(id: str):
     }
 
 # SVC-CLI-05: PUT /api/v1/clients/{id}/role
-@app.put("/api/v1/clients/{id}/role", status_code=status.HTTP_200_OK)
+@router.put("/api/v1/clients/{id}/role", status_code=status.HTTP_200_OK, dependencies=[Depends(require_admin)])
 def update_user_role(id: str, payload: UpdateUserRole):
     user = users_collection.find_one({"$or": [{"id": id}, {"client_id": id}]})
     if not user:
@@ -312,7 +329,7 @@ def update_user_role(id: str, payload: UpdateUserRole):
     }
 
 # SVC-CLI-06: POST /api/v1/clients/admin-create
-@app.post("/api/v1/clients/admin-create", status_code=status.HTTP_201_CREATED)
+@router.post("/api/v1/clients/admin-create", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def admin_create_user(payload: AdminCreateUser):
     if users_collection.find_one({"email": {"$regex": f"^{payload.email}$", "$options": "i"}}):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El correo electrónico ya existe.")
@@ -354,7 +371,7 @@ def admin_create_user(payload: AdminCreateUser):
     }
 
 # SVC-CLI-07: DELETE /api/v1/clients/{id}
-@app.delete("/api/v1/clients/{id}", status_code=status.HTTP_200_OK)
+@router.delete("/api/v1/clients/{id}", status_code=status.HTTP_200_OK, dependencies=[Depends(require_admin)])
 def deactivate_user(id: str):
     user = users_collection.find_one({"$or": [{"id": id}, {"client_id": id}]})
     if not user:
@@ -379,3 +396,6 @@ def deactivate_user(id: str):
             "deactivated_at": now_iso
         }
     }
+
+
+app.include_router(router)

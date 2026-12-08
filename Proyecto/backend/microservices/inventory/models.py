@@ -1,5 +1,5 @@
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field
+from typing import List, Optional
 
 class ProductBase(BaseModel):
     nombre: str
@@ -20,3 +20,12 @@ class ProductUpdate(BaseModel):
 class ProductOut(ProductBase):
     id: str
     disponible: bool = True
+
+
+class StockItemRequest(BaseModel):
+    product_id: str
+    cantidad: int = Field(gt=0)
+
+
+class StockBatchRequest(BaseModel):
+    items: List[StockItemRequest]

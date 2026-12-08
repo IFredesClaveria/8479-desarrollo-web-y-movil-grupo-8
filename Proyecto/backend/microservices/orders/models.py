@@ -1,10 +1,10 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 
 class OrderItem(BaseModel):
     product_id: str
-    cantidad: int
-    precio_unitario: float
+    cantidad: int = Field(gt=0)
+    precio_unitario: Optional[float] = None
     nombre: Optional[str] = None
 
 class OrderCreate(BaseModel):
@@ -13,7 +13,7 @@ class OrderCreate(BaseModel):
     items: List[OrderItem]
 
 class OrderStatusUpdate(BaseModel):
-    estado: str  # en_preparacion, en_camino, entregado, cancelado
+    estado: str  # en_preparacion, en_camino, entregado, anulado, cancelado
     motivo_anulacion: Optional[str] = None
 
 class OrderOut(BaseModel):

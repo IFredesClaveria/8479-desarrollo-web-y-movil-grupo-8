@@ -9,7 +9,7 @@ from pymongo import MongoClient
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from models import ProductBase, ProductCreate, ProductUpdate, ProductOut
+from models import ProductBase, ProductCreate, ProductUpdate, ProductOut, StockBatchRequest
 
 app = FastAPI(
     title="Taquería El Mariachi - Microservicio Inventory & Menú",
@@ -178,6 +178,74 @@ def delete_product(id: str):
             "disabled_at": now_iso
         }
     }
+
+
+# Contrato interno (solo red privada con X-Gateway-Secret): validar y descontar stock
+@router.post("/api/v1/inventory/internal/reserve-stock", status_code=status.HTTP_200_OK)
+def reserve_stock(payload: StockBatchRequest):
+    if not payload.items:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Debe incluir al menos un ítem.")
+
+    # Agrupar cantidades por product_id base para validar stock total requerido
+    required_by_pid = {}
+    for item in payload.items:
+        base_pid = item.product_id.split("_custom_")[0] if "_custom_" in item.product_id else item.product_id
+        required_by_pid[base_pid] = required_by_pid.get(base_pid, 0) + item.cantidad
+
+    products_by_pid = {}
+    for base_pid, total_qty in required_by_pid.items():
+        product = products_collection.find_one({"id": base_pid}, {"_id": 0})
+        if not product:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Producto '{base_pid}' no encontrado en el catálogo."
+            )
+        if not product.get("disponible", False) or int(product.get("stock", 0)) < total_qty:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Stock insuficiente para '{product['nombre']}' (disponible: {product.get('stock', 0)}, solicitado: {total_qty})."
+            )
+        products_by_pid[base_pid] = product
+
+    # Descontar stock en MongoDB
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    for base_pid, total_qty in required_by_pid.items():
+        new_stock = int(products_by_pid[base_pid]["stock"]) - total_qty
+        update_doc = {"stock": new_stock, "updated_at": now_iso}
+        if new_stock <= 0:
+            update_doc["stock"] = 0
+            update_doc["disponible"] = False
+        products_collection.update_one({"id": base_pid}, {"$set": update_doc})
+
+    resolved_items = []
+    for item in payload.items:
+        base_pid = item.product_id.split("_custom_")[0] if "_custom_" in item.product_id else item.product_id
+        prod = products_by_pid[base_pid]
+        resolved_items.append({
+            "product_id": item.product_id,
+            "base_product_id": base_pid,
+            "nombre": prod["nombre"],
+            "precio_oficial": float(prod["precio"]),
+            "cantidad": item.cantidad,
+        })
+
+    return {"status": "success", "data": resolved_items}
+
+
+# Contrato interno (solo red privada con X-Gateway-Secret): restaurar stock al anular pedido
+@router.post("/api/v1/inventory/internal/release-stock", status_code=status.HTTP_200_OK)
+def release_stock(payload: StockBatchRequest):
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    for item in payload.items:
+        base_pid = item.product_id.split("_custom_")[0] if "_custom_" in item.product_id else item.product_id
+        product = products_collection.find_one({"id": base_pid})
+        if product:
+            new_stock = int(product.get("stock", 0)) + item.cantidad
+            products_collection.update_one(
+                {"id": base_pid},
+                {"$set": {"stock": new_stock, "disponible": True, "updated_at": now_iso}}
+            )
+    return {"status": "success", "message": "Stock restaurado correctamente."}
 
 
 app.include_router(router)

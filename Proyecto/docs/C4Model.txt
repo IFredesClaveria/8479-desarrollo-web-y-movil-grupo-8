@@ -1,0 +1,175 @@
+workspace "Taqueria El Mariachi - Arquitectura C4" "Arquitectura de microservicios, API Gateway, seguridad y agregacion GraphQL (Evaluacion 3)" {
+
+    model {
+        cliente = person "Cliente / Visitante" "Navega el menu, realiza pedidos a domicilio, anula ordenes y consulta su historial."
+        admin = person "Administrador / Despacho" "Gestiona catalogo, stock, usuarios, roles y estados de despacho."
+
+        pasarela = softwareSystem "Pasarela de Pagos (Simulada)" "Adaptador controlado en Payments para WebPay, Servipag, transferencia y efectivo." "External"
+
+        elMariachi = softwareSystem "Plataforma Taqueria El Mariachi" "Sistema web de delivery con frontend PHP/JS, API Gateway, 4 microservicios FastAPI y MongoDB." {
+            frontend = container "Frontend Web Responsivo" "Interfaz publica y panel administrativo (delivery.php, carrito.php, login.php, perfil.php, admin/)." "PHP 8 / Bootstrap 5 / JavaScript" "WebBrowser"
+
+            gateway = container "API Gateway & GraphQL" "Unico punto de entrada expuesto (:8000). Valida JWT, inyecta X-Gateway-Secret, enruta REST y agrega GraphQL." "Python / FastAPI / Strawberry" "Gateway" {
+                gwAuth = component "Validador JWT & Permisos" "Verifica tokens Bearer HS256, roles y propiedad de recurso." "Python-JOSE" "Security"
+                gwSecrets = component "Proveedor de Secretos" "Obtiene JWT_SECRET y GATEWAY_INTERNAL_SECRET desde variables de entorno (.env)." "gateway_secrets.py" "Security"
+                gwCorr = component "Correlacion & Trazabilidad" "Genera y propaga X-Correlation-ID en todas las peticiones internas." "Middleware HTTP"
+                gwRouter = component "Proxy & Enrutador REST" "Reenvia /api/v1/* hacia los microservicios internos de mariachi-net." "FastAPI / HTTPX"
+                gwGraphql = component "Agregador GraphQL" "Expone POST /graphql (query resumenCliente) combinando Clients y Orders." "Strawberry GraphQL"
+            }
+
+            clientsSvc = container "Microservicio Clients" "Identidad, registro, login BCrypt/JWT, roles y perfiles (:8001, red privada)." "Python / FastAPI" {
+                cliApi = component "API Clients & Auth" "Endpoints /register, /login, /clients y /clients/{id}." "FastAPI"
+                cliSec = component "Seguridad BCrypt & JWT" "Hashea contraseñas con bcrypt y firma JWT HS256." "Passlib / Python-JOSE" "Security"
+            }
+
+            inventorySvc = container "Microservicio Inventory" "Catalogo de productos, stock y reserva/liberacion interna (:8002, red privada)." "Python / FastAPI"
+
+            ordersSvc = container "Microservicio Orders" "Creacion de pedidos, calculo oficial de totales y estados de despacho (:8003, red privada)." "Python / FastAPI" {
+                ordApi = component "API Orders" "Endpoints /orders, /orders/{id}/status y control de propiedad." "FastAPI"
+                ordStock = component "Cliente Interno de Stock" "Invoca /internal/reserve-stock y /internal/release-stock en Inventory." "HTTPX"
+            }
+
+            paymentsSvc = container "Microservicio Payments" "Validacion de monto oficial, anti-duplicados y registro de pagos (:8004, red privada)." "Python / FastAPI"
+
+            mongodb = container "Base de Datos MongoDB" "Almacenamiento persistente en colecciones clients, products, orders y payments (:27017, red privada)." "MongoDB" "Database"
+        }
+
+        # Relaciones de Contexto (C1)
+        cliente -> elMariachi "Consulta menu, inicia sesion, compra y revisa historial" "HTTPS"
+        admin -> elMariachi "Administra catalogo, usuarios y pedidos" "HTTPS"
+        elMariachi -> pasarela "Procesa confirmacion de pago controlada" "Simulado"
+
+        # Relaciones de Contenedores (C2)
+        cliente -> frontend "Usa en navegador (escritorio y movil)" "HTTP/HTTPS"
+        admin -> frontend "Usa panel administrativo (/admin/)" "HTTP/HTTPS"
+
+        frontend -> gateway "Envia peticiones REST (/api/v1/*) y GraphQL (/graphql)" "JSON / JWT Bearer"
+
+        gateway -> clientsSvc "Enruta auth/usuarios y consulta cliente" "HTTP/JSON + X-Gateway-Secret"
+        gateway -> inventorySvc "Enruta catalogo y CRUD de inventario" "HTTP/JSON + X-Gateway-Secret"
+        gateway -> ordersSvc "Enruta pedidos y consulta historial" "HTTP/JSON + X-Gateway-Secret"
+        gateway -> paymentsSvc "Enruta registro y consulta de pagos" "HTTP/JSON + X-Gateway-Secret"
+
+        ordersSvc -> inventorySvc "Reserva y libera stock (/internal/reserve-stock, /release-stock)" "HTTP/JSON + X-Gateway-Secret"
+        paymentsSvc -> ordersSvc "Consulta monto oficial y vincula payment_id" "HTTP/JSON + X-Gateway-Secret"
+        paymentsSvc -> pasarela "Valida medio de pago" "Adaptador local"
+
+        clientsSvc -> mongodb "Lee y escribe coleccion clients" "PyMongo"
+        inventorySvc -> mongodb "Lee y escribe coleccion products" "PyMongo"
+        ordersSvc -> mongodb "Lee y escribe coleccion orders" "PyMongo"
+        paymentsSvc -> mongodb "Lee y escribe coleccion payments" "PyMongo"
+
+        # Relaciones de Componentes - Gateway (C3)
+        frontend -> gwAuth "Envia peticiones con Authorization: Bearer JWT" "HTTP/JSON"
+        frontend -> gwGraphql "Envia query resumenCliente" "POST /graphql"
+        gwAuth -> gwSecrets "Obtiene JWT_SECRET para verificar firma" "Llamada interna"
+        gwAuth -> gwRouter "Autoriza peticion REST y adjunta X-User-Id / X-User-Role" "Interno"
+        gwAuth -> gwGraphql "Autoriza consulta GraphQL por rol y client_id" "Interno"
+        gwCorr -> gwRouter "Inyecta X-Correlation-ID" "Interno"
+        gwCorr -> gwGraphql "Inyecta X-Correlation-ID" "Interno"
+        gwRouter -> gwSecrets "Obtiene X-Gateway-Secret" "Llamada interna"
+        gwGraphql -> gwSecrets "Obtiene X-Gateway-Secret" "Llamada interna"
+        gwRouter -> clientsSvc "Proxy /api/v1/clients/*" "HTTP/JSON"
+        gwRouter -> inventorySvc "Proxy /api/v1/inventory/*" "HTTP/JSON"
+        gwRouter -> ordersSvc "Proxy /api/v1/orders/*" "HTTP/JSON"
+        gwRouter -> paymentsSvc "Proxy /api/v1/payments/*" "HTTP/JSON"
+        gwGraphql -> clientsSvc "GET /api/v1/clients/{id}" "HTTP/JSON + X-Gateway-Secret"
+        gwGraphql -> ordersSvc "GET /api/v1/orders?client_id=..." "HTTP/JSON + X-Gateway-Secret"
+
+        # Relaciones de Componentes - Clients y Orders (C3)
+        gwRouter -> cliApi "Reenvia /api/v1/clients/*" "HTTP/JSON"
+        cliApi -> cliSec "Verifica password BCrypt y firma JWT" "Interno"
+        cliApi -> mongodb "CRUD coleccion clients" "PyMongo"
+
+        gwRouter -> ordApi "Reenvia /api/v1/orders/*" "HTTP/JSON"
+        ordApi -> ordStock "Solicita reserva o liberacion de unidades" "Interno"
+        ordStock -> inventorySvc "POST /internal/reserve-stock | release-stock" "HTTP/JSON + X-Gateway-Secret"
+        ordApi -> mongodb "CRUD coleccion orders" "PyMongo"
+    }
+
+    views {
+        systemContext elMariachi "C1_Contexto" "Contexto del Sistema - Taqueria El Mariachi" {
+            include *
+            autoLayout
+        }
+
+        container elMariachi "C2_Contenedores" "Contenedores en Red Privada Docker (mariachi-net)" {
+            include *
+            autoLayout
+        }
+
+        component gateway "C3_Gateway_Seguridad_GraphQL" "Lo Medular: API Gateway, Seguridad, Secretos y GraphQL" {
+            include *
+            autoLayout
+        }
+
+        component ordersSvc "C3_Orders" "Componentes internos de Orders e integracion con Inventory" {
+            include *
+            autoLayout
+        }
+
+        dynamic elMariachi "F03_Crear_Pedido" "Flujo Critico F03: Crear Pedido, Reservar Stock y Registrar Pago" {
+            cliente -> frontend "1. Confirma compra en carrito.php"
+            frontend -> gateway "2. POST /api/v1/orders (Bearer JWT)"
+            gateway -> ordersSvc "3. Reenvia orden con X-Gateway-Secret y X-Correlation-ID"
+            ordersSvc -> inventorySvc "4. POST /internal/reserve-stock (descuenta unidades)"
+            ordersSvc -> mongodb "5. Guarda pedido en coleccion orders"
+            frontend -> gateway "6. POST /api/v1/payments"
+            gateway -> paymentsSvc "7. Reenvia solicitud de pago"
+            paymentsSvc -> ordersSvc "8. Verifica total oficial y vincula payment_id"
+            paymentsSvc -> mongodb "9. Guarda comprobante en coleccion payments"
+            autoLayout
+        }
+
+        dynamic elMariachi "F04_Perfil_GraphQL" "Flujo Critico F04: Perfil e Historial via GraphQL" {
+            cliente -> frontend "1. Accede a perfil.php"
+            frontend -> gateway "2. POST /graphql { resumenCliente(clientId) } + JWT"
+            gateway -> clientsSvc "3. GET /api/v1/clients/{id} con X-Gateway-Secret"
+            gateway -> ordersSvc "4. GET /api/v1/orders?client_id=... con X-Gateway-Secret"
+            gateway -> frontend "5. Retorna respuesta agregada de cliente y pedidos"
+            autoLayout
+        }
+
+        styles {
+            element "Person" {
+                shape Person
+                background #8B1E1E
+                color #ffffff
+            }
+            element "Software System" {
+                background #1168bd
+                color #ffffff
+            }
+            element "External" {
+                background #6c757d
+                color #ffffff
+            }
+            element "Container" {
+                background #2E7D32
+                color #ffffff
+            }
+            element "WebBrowser" {
+                shape WebBrowser
+                background #D4AF37
+                color #111111
+            }
+            element "Gateway" {
+                background #8B1E1E
+                color #ffffff
+            }
+            element "Database" {
+                shape Cylinder
+                background #1b4332
+                color #ffffff
+            }
+            element "Component" {
+                background #3b82f6
+                color #ffffff
+            }
+            element "Security" {
+                background #b91c1c
+                color #ffffff
+            }
+        }
+    }
+}

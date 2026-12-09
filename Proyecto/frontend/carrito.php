@@ -718,6 +718,7 @@ async function processOrder(e) {
             const orderFolio = orderData.order_id || 'MAR-1040';
             const fechaHora = new Date().toLocaleString('es-CL');
 
+            const officialOrderTotal = Number(orderData.total ?? total);
             let paymentId = 'PENDIENTE';
             let paymentEstado = 'pendiente';
             try {
@@ -729,17 +730,20 @@ async function processOrder(e) {
                     },
                     body: JSON.stringify({
                         order_id: orderFolio,
-                        monto: total,
+                        monto: officialOrderTotal,
                         medio_pago: paymentVal
                     })
                 });
                 const payResult = await payResponse.json();
-                if (payResponse.ok && payResult.status === 'success' && payResult.data) {
-                    paymentId = payResult.data.payment_id || 'PAY-OK';
-                    paymentEstado = payResult.data.estado || 'aprobado';
+                if (!payResponse.ok || payResult.status !== 'success' || !payResult.data) {
+                    throw new Error(payResult.detail || 'No se pudo procesar el pago del pedido.');
                 }
+                paymentId = payResult.data.payment_id || 'PAY-OK';
+                paymentEstado = payResult.data.estado || 'aprobado';
             } catch (payErr) {
                 console.error('Error al registrar pago en mariachi-payments:', payErr);
+                alert(`El pedido ${orderFolio} se creó, pero hubo un error al registrar el pago: ${payErr.message}`);
+                return;
             }
 
             // Construir la Boleta Digital

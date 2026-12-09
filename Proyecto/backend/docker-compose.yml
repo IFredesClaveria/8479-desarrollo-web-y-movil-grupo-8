@@ -2,12 +2,15 @@ networks:
   mariachi-net:
     driver: bridge
 
+volumes:
+  mongo_data:
+
 services:
   mongodb:
     image: mongo:latest
     container_name: mariachi-mongodb
-    ports:
-      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
     networks:
       - mariachi-net
 
@@ -16,13 +19,12 @@ services:
       context: .
       dockerfile: microservices/clients/Dockerfile
     container_name: mariachi-clients
-    ports:
-      - "8001:8001"
     environment:
-      - MONGO_URI=mongodb://mongodb:27017
-      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
-      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
-      - JWT_ALGORITHM=HS256
+      - MONGO_URI=${MONGO_URI:-mongodb://mongodb:27017}
+      - MONGO_DB_NAME=${MONGO_DB_NAME:-mariachi_db}
+      - GATEWAY_INTERNAL_SECRET=${GATEWAY_INTERNAL_SECRET:?GATEWAY_INTERNAL_SECRET debe definirse en .env}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET debe definirse en .env}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
     networks:
       - mariachi-net
     depends_on:
@@ -33,12 +35,10 @@ services:
       context: .
       dockerfile: microservices/inventory/Dockerfile
     container_name: mariachi-inventory
-    ports:
-      - "8002:8002"
     environment:
-      - MONGO_URI=mongodb://mongodb:27017
-      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
-      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
+      - MONGO_URI=${MONGO_URI:-mongodb://mongodb:27017}
+      - MONGO_DB_NAME=${MONGO_DB_NAME:-mariachi_db}
+      - GATEWAY_INTERNAL_SECRET=${GATEWAY_INTERNAL_SECRET:?GATEWAY_INTERNAL_SECRET debe definirse en .env}
     networks:
       - mariachi-net
     depends_on:
@@ -49,12 +49,11 @@ services:
       context: .
       dockerfile: microservices/orders/Dockerfile
     container_name: mariachi-orders
-    ports:
-      - "8003:8003"
     environment:
-      - MONGO_URI=mongodb://mongodb:27017
-      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
-      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
+      - MONGO_URI=${MONGO_URI:-mongodb://mongodb:27017}
+      - MONGO_DB_NAME=${MONGO_DB_NAME:-mariachi_db}
+      - INVENTORY_URL=http://inventory-service:8002
+      - GATEWAY_INTERNAL_SECRET=${GATEWAY_INTERNAL_SECRET:?GATEWAY_INTERNAL_SECRET debe definirse en .env}
     networks:
       - mariachi-net
     depends_on:
@@ -65,12 +64,11 @@ services:
       context: .
       dockerfile: microservices/payments/Dockerfile
     container_name: mariachi-payments
-    ports:
-      - "8004:8004"
     environment:
-      - MONGO_URI=mongodb://mongodb:27017
-      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
-      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
+      - MONGO_URI=${MONGO_URI:-mongodb://mongodb:27017}
+      - MONGO_DB_NAME=${MONGO_DB_NAME:-mariachi_db}
+      - ORDERS_URL=http://orders-service:8003
+      - GATEWAY_INTERNAL_SECRET=${GATEWAY_INTERNAL_SECRET:?GATEWAY_INTERNAL_SECRET debe definirse en .env}
     networks:
       - mariachi-net
     depends_on:
@@ -88,9 +86,9 @@ services:
       - INVENTORY_URL=http://inventory-service:8002
       - ORDERS_URL=http://orders-service:8003
       - PAYMENTS_URL=http://payments-service:8004
-      - GATEWAY_INTERNAL_SECRET=mariachi-internal-gateway-token-xyz987
-      - JWT_SECRET=mariachi-super-secret-jwt-key-2026
-      - JWT_ALGORITHM=HS256
+      - GATEWAY_INTERNAL_SECRET=${GATEWAY_INTERNAL_SECRET:?GATEWAY_INTERNAL_SECRET debe definirse en .env}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET debe definirse en .env}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
     networks:
       - mariachi-net
     depends_on:
@@ -98,3 +96,21 @@ services:
       - inventory-service
       - orders-service
       - payments-service
+
+  db-seed:
+    build:
+      context: .
+      dockerfile: microservices/clients/Dockerfile
+    container_name: mariachi-db-seed
+    profiles:
+      - seed
+    volumes:
+      - ./scripts:/app/scripts:ro
+    command: ["python", "/app/scripts/seed_db.py"]
+    environment:
+      - MONGO_URI=${MONGO_URI:-mongodb://mongodb:27017}
+      - MONGO_DB_NAME=${MONGO_DB_NAME:-mariachi_db}
+    networks:
+      - mariachi-net
+    depends_on:
+      - mongodb

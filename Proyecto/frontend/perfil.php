@@ -53,11 +53,15 @@ $graphqlQuery = json_encode([
     'variables' => ['cid' => $clientId]
 ]);
 
+$gqlErrorMsg = '';
 $ch = curl_init($GATEWAY_URL . '/graphql');
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_POST, true);
 curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    'Content-Type: application/json',
+    'Authorization: Bearer ' . $_SESSION['access_token']
+]);
 curl_setopt($ch, CURLOPT_POSTFIELDS, $graphqlQuery);
 $gqlResponse = curl_exec($ch);
 $gqlHttpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -65,6 +69,9 @@ curl_close($ch);
 
 if ($gqlHttpCode === 200 && $gqlResponse) {
     $gqlData = json_decode($gqlResponse, true);
+    if (!empty($gqlData['errors'])) {
+        $gqlErrorMsg = $gqlData['errors'][0]['message'] ?? 'Error al cargar el resumen del cliente.';
+    }
     if (!empty($gqlData['data']['resumenCliente'])) {
         $rc = $gqlData['data']['resumenCliente'];
         $perfilData['nombre']   = !empty($rc['nombre']) ? $rc['nombre'] : $perfilData['nombre'];
@@ -74,6 +81,8 @@ if ($gqlHttpCode === 200 && $gqlResponse) {
         $perfilData['rol']      = !empty($rc['rol']) ? $rc['rol'] : $perfilData['rol'];
         $perfilData['orders']   = $rc['orders'] ?? [];
     }
+} elseif ($gqlHttpCode !== 200) {
+    $gqlErrorMsg = "No se pudo consultar el historial de pedidos (HTTP {$gqlHttpCode}).";
 }
 
 $pageTitle = "Mi Perfil";
@@ -162,6 +171,11 @@ include 'includes/navbar.php';
             </div>
 
             <!-- Tabla de Pedidos -->
+            <?php if (!empty($gqlErrorMsg)): ?>
+                <div class="alert alert-warning shadow-sm border-0 mb-3" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i><?php echo htmlspecialchars($gqlErrorMsg); ?>
+                </div>
+            <?php endif; ?>
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
